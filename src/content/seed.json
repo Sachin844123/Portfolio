@@ -1,0 +1,400 @@
+{
+  "profile": {
+    "main": {
+      "id": "main",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Sachin Singh",
+      "headline": "Cybersecurity Practitioner / Offensive Security / CTF Player",
+      "statement": "Beyond the surface. Beneath the system.",
+      "summary": "I explore application security, practice in hands-on labs, and build tools for vulnerability assessment, fraud detection, and incident response.",
+      "description": "I’m pursuing a B.Sc. in Information Technology and learning how systems behave when their assumptions are challenged. My practice spans web security labs, CTF competitions, and authorized bug bounty programs. I also explore how software engineering and AI can support security analysis and incident response.",
+      "availability": "Open to security opportunities",
+      "email": "singhsachin7805@gmail.com"
+    }
+  },
+  "settings": {
+    "main": {
+      "id": "main",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Website settings",
+      "analyticsEnabled": false,
+      "metaTitle": "Sachin Singh | Cybersecurity, Offensive Security & CTF",
+      "metaDescription": "Cybersecurity portfolio of Sachin Singh, featuring security engineering projects, CTF practice, professional credentials, and research interests."
+    }
+  },
+  "resume": {
+    "main": {
+      "id": "main",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Sachin Singh résumé",
+      "pdfUrl": "/resume/Sachin-Singh-Resume.pdf",
+      "privacyReviewed": true
+    }
+  },
+  "socialLinks": {
+    "github": {
+      "id": "github",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "GitHub",
+      "profileUrl": "https://github.com/sachin844123"
+    },
+    "linkedin": {
+      "id": "linkedin",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 1,
+      "publicationStatus": "published",
+      "title": "LinkedIn",
+      "profileUrl": "https://www.linkedin.com/in/sachin-singh-5977b5306/"
+    }
+  },
+  "projects": {
+    "attack-chain-autopsy-engine": {
+      "id": "attack-chain-autopsy-engine",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": true,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "slug": "attack-chain-autopsy-engine",
+      "title": "Attack Chain Autopsy Engine",
+      "category": "Incident response",
+      "year": 2026,
+      "projectStatus": "Security research project",
+      "githubUrl": "https://github.com/Sachin844123/ET-Hackthon",
+      "summary": "A graph-based workspace for reconstructing incidents from security events and tracing relationships between affected systems.",
+      "description": "The project explores how analysts can organize signals from different sources into an incident narrative. Its design combines event correlation, MITRE ATT&CK mapping, and a graph view of related systems.",
+      "problem": "Isolated events make it difficult to understand how a security incident developed across systems.",
+      "solution": "Correlate events into an attack-path model that helps analysts review the order and relationship of observed activity.",
+      "architecture": "A LangGraph workflow coordinates analysis, Neo4j stores relationships, and a React interface presents incident context and response activity.",
+      "technologies": ["Python", "LangGraph", "Neo4j", "React", "ChromaDB"],
+      "securityConsiderations": [
+        "Treat model suggestions as analyst support.",
+        "Use scoped access and explicit approval for any response action that changes a system."
+      ]
+    },
+    "vulnscanner": {
+      "id": "vulnscanner",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": true,
+      "sortOrder": 1,
+      "publicationStatus": "published",
+      "slug": "vulnscanner",
+      "title": "VulnScanner",
+      "category": "Vulnerability assessment",
+      "year": 2025,
+      "projectStatus": "Security engineering project",
+      "summary": "An assessment dashboard that brings asset inventory, vulnerability references, and risk prioritization into one reporting workflow.",
+      "description": "VulnScanner explores how findings can be organized and prioritized when assessing authorized systems. The dashboard combines asset context with public CVE references and reporting.",
+      "problem": "A list of findings is difficult to triage without reliable asset context and exposure information.",
+      "architecture": "A Python and Flask application uses SQLite to cache vulnerability references and Chart.js to present assessment data.",
+      "technologies": ["Python", "Flask", "SQLite", "NVD API", "Chart.js"],
+      "securityConsiderations": [
+        "Restrict assessments to systems with explicit authorization.",
+        "Review reported findings before taking action."
+      ]
+    },
+    "scamshield": {
+      "id": "scamshield",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": true,
+      "sortOrder": 2,
+      "publicationStatus": "published",
+      "slug": "scamshield",
+      "title": "ScamShield",
+      "category": "Fraud detection",
+      "year": 2026,
+      "projectStatus": "Hackathon project",
+      "githubUrl": "https://github.com/Sachin844123/ScamShield",
+      "summary": "A multilingual prototype for reviewing suspicious messages and surfacing indicators of phishing and fraud.",
+      "description": "Built for an AWS hackathon, ScamShield combines language analysis and rule-based signals to flag suspicious communications across multiple Indian languages.",
+      "problem": "Scam messages often mix languages and regional phrasing, which can make common fraud patterns harder to detect.",
+      "architecture": "A Python and Flask service combines AWS Bedrock, Amazon Comprehend, and rule-based checks. The project supports web and Telegram interfaces.",
+      "technologies": [
+        "Python",
+        "Flask",
+        "AWS Bedrock",
+        "Amazon Comprehend",
+        "Telegram Bot API"
+      ],
+      "securityConsiderations": [
+        "Treat classification as an indicator that needs review.",
+        "Minimize collection of sensitive message content."
+      ]
+    }
+  },
+  "skills": {
+    "offensive-security": {
+      "id": "offensive-security",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Offensive Security",
+      "skills": [
+        "Penetration testing",
+        "Web application security",
+        "Vulnerability assessment",
+        "Enumeration",
+        "Reconnaissance",
+        "OSINT",
+        "Privilege escalation",
+        "Authorized testing"
+      ]
+    },
+    "application-security": {
+      "id": "application-security",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 1,
+      "publicationStatus": "published",
+      "title": "Application Security",
+      "skills": [
+        "OWASP Top 10",
+        "Access control assessment",
+        "Authentication security",
+        "SQL injection testing",
+        "XSS testing",
+        "CSRF testing",
+        "API security",
+        "Secure coding"
+      ]
+    },
+    "security-tools": {
+      "id": "security-tools",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 2,
+      "publicationStatus": "published",
+      "title": "Security Tools",
+      "skills": [
+        "Burp Suite",
+        "Nmap",
+        "Wireshark",
+        "Metasploit",
+        "OpenVAS",
+        "Gobuster",
+        "John the Ripper",
+        "Hydra"
+      ]
+    },
+    "systems-networking": {
+      "id": "systems-networking",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 3,
+      "publicationStatus": "published",
+      "title": "Systems & Networking",
+      "skills": [
+        "Kali Linux",
+        "Ubuntu",
+        "Windows",
+        "Bash",
+        "TCP/IP",
+        "DNS",
+        "HTTP/HTTPS",
+        "Firewalls",
+        "VPNs",
+        "IDS/IPS"
+      ]
+    },
+    "security-automation": {
+      "id": "security-automation",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 4,
+      "publicationStatus": "published",
+      "title": "Security Automation",
+      "skills": [
+        "Python",
+        "JavaScript",
+        "Java",
+        "C/C++",
+        "SQL",
+        "Bash scripting",
+        "REST APIs"
+      ]
+    },
+    "research-concepts": {
+      "id": "research-concepts",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 5,
+      "publicationStatus": "published",
+      "title": "Research & Concepts",
+      "skills": [
+        "MITRE ATT&CK",
+        "Threat modeling",
+        "Cryptography",
+        "AES",
+        "Diffie–Hellman",
+        "SIEM fundamentals",
+        "Digital forensics",
+        "CTF methodologies"
+      ]
+    }
+  },
+  "experience": {
+    "web-developer-intern": {
+      "id": "web-developer-intern",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Web Developer Intern",
+      "issuer": "Unified Mentor",
+      "dateLabel": "October 2025 – January 2026",
+      "location": "Remote",
+      "description": "Developed application features across React, Express, and MongoDB. Worked on REST interfaces and data models in a remote team using Git and code reviews."
+    },
+    "independent-security-practice": {
+      "id": "independent-security-practice",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 1,
+      "publicationStatus": "published",
+      "title": "Independent Security Practice",
+      "dateLabel": "2025 – Present",
+      "description": "Practice web application assessment through security labs, CTFs, and authorized bug bounty programs. Focus on application behavior, access control, authentication, and the documentation of findings."
+    }
+  },
+  "credentials": {
+    "core-certification": {
+      "id": "core-certification",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Certified Cybersecurity Foundations (CORE)",
+      "issuer": "Hackviser",
+      "credentialType": "Professional certification",
+      "completionStatus": "Completed",
+      "year": 2026,
+      "issueDate": "2026-07-14",
+      "credentialId": "HV-CORE-QTTKBMIC",
+      "verificationUrl": "https://hackviser.com/verify?id=HV-CORE-QTTKBMIC",
+      "imageUrl": "/certificates/Hackviser-CORE.png",
+      "pdfUrl": "/certificates/Hackviser-CORE.pdf",
+      "privacyReviewed": true,
+      "description": "Practical training and assessment in offensive security fundamentals."
+    },
+    "comptia-security-certification-course": {
+      "id": "comptia-security-certification-course",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 1,
+      "publicationStatus": "published",
+      "title": "CompTIA Security+ Certification Course",
+      "issuer": "KodeKloud",
+      "credentialType": "Training course",
+      "completionStatus": "Completed",
+      "year": 2026,
+      "description": "Coursework and labs in network security, identity management, and threat analysis."
+    },
+    "ibm-cybersecurity-professional-certificate": {
+      "id": "ibm-cybersecurity-professional-certificate",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 2,
+      "publicationStatus": "published",
+      "title": "IBM Cybersecurity Professional Certificate",
+      "issuer": "Coursera",
+      "credentialType": "Professional certificate program",
+      "completionStatus": "In progress",
+      "description": "Coursework in network security, incident response, and SIEM fundamentals."
+    }
+  },
+  "achievements": {
+    "cybersecurity-workshops": {
+      "id": "cybersecurity-workshops",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Cybersecurity Workshops",
+      "issuer": "IIT Bombay",
+      "category": "Technical learning",
+      "description": "Participated in practical workshops covering offensive security and attack-and-defense concepts."
+    },
+    "college-hackathon": {
+      "id": "college-hackathon",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 1,
+      "publicationStatus": "published",
+      "title": "College Hackathon",
+      "category": "Hackathon",
+      "achievement": "First place",
+      "description": "Designed and implemented a secure application prototype with the team."
+    },
+    "college-event-registration-platform": {
+      "id": "college-event-registration-platform",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 2,
+      "publicationStatus": "published",
+      "title": "College Event Registration Platform",
+      "category": "Technical leadership",
+      "description": "Led technical operations for the registration platform during a live college event."
+    }
+  },
+  "education": {
+    "bachelor-of-science-in-information-technology": {
+      "id": "bachelor-of-science-in-information-technology",
+      "createdAt": 1795737600000,
+      "updatedAt": 1795737600000,
+      "featured": false,
+      "sortOrder": 0,
+      "publicationStatus": "published",
+      "title": "Bachelor of Science in Information Technology",
+      "issuer": "K.V. Pendharkar College of Arts, Science and Commerce",
+      "location": "Dombivli, Maharashtra",
+      "dateLabel": "July 2024 – Expected May 2027",
+      "skills": [
+        "Cryptography",
+        "Web application security",
+        "Network security",
+        "Operating systems",
+        "Database management",
+        "Data structures and algorithms"
+      ]
+    }
+  },
+  "platforms": {},
+  "events": {},
+  "certificates": {},
+  "writeups": {}
+}

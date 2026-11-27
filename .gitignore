@@ -1,0 +1,13 @@
+node_modules
+.next
+.env*
+!.env.example
+.firebase
+firebase-debug.log*
+database-debug.log*
+playwright-report
+test-results
+tsconfig.tsbuildinfo
+next-env.d.ts
+tmp/
+*.log

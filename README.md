@@ -81,5 +81,3 @@ node --env-file=.env.local node_modules/@playwright/test/cli.js test
 Use `PLAYWRIGHT_BASE_URL` to target an existing server. The tests create temporary emulator-only event, certificate-viewer, project, write-up, and contact fixtures, then remove them.
 
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for actual check results and remaining production setup.
-
-

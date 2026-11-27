@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "portfolio": {
+      "content": {
+        "public": { ".read": true },
+        "drafts": { ".read": false }
+      },
+      "private": {
+        "contacts": {
+          ".read": false,
+          ".indexOn": ["createdAt", "category", "archived"]
+        },
+        "auditLogs": { ".indexOn": ["createdAt"] },
+        "rateLimits": { ".read": false }
+      }
+    }
+  }
+}
