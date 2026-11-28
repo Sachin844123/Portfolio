@@ -1,4 +1,4 @@
-# My cybersecurity portfolio
+# My Cybersecurity Portfolio
 
 A public portfolio for security engineering, offensive security practice, and CTF participation. The private **SS / Control Room** manages projects, qualifications, competition records, site settings, and the inquiry inbox.
 
