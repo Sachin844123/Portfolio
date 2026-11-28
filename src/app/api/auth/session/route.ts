@@ -18,14 +18,17 @@ const input = z.strictObject({
 });
 
 export async function POST(request: Request) {
+  let stage = "request validation";
   try {
     sameOrigin(request);
     const parsed = input.safeParse(await jsonBody(request, 2000));
     if (!parsed.success)
       throw new HttpError(400, "Enter a valid email and password.");
     const { email, password, reset } = parsed.data;
+    stage = "rate limiting";
     await throttle("login-network", requestKey(request), 30, 600_000);
     await throttle("login-email", email.toLowerCase(), 8, 600_000);
+    stage = "Firebase Authentication";
     if (reset) {
       const result = await identity("sendOobCode", {
         requestType: "PASSWORD_RESET",
@@ -45,9 +48,21 @@ export async function POST(request: Request) {
     if (!result.ok)
       throw new HttpError(401, "Sign-in failed. Check your credentials.");
     const token = z.object({ idToken: z.string() }).parse(await result.json());
+    stage = "session creation";
     await issueSession(token.idToken);
     return response({ ok: true });
   } catch (error) {
+    if (!(error instanceof HttpError)) {
+      const code =
+        error instanceof Error && "code" in error ? error.code : undefined;
+      console.error("Administrator sign-in failed.", {
+        stage,
+        code:
+          typeof code === "string" && /^[a-z0-9_/-]{1,80}$/i.test(code)
+            ? code
+            : undefined,
+      });
+    }
     return failure(error);
   }
 }

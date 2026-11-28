@@ -42,12 +42,21 @@ html {
 }
 body {
   margin: 0;
+  isolation: isolate;
   background: var(--bg);
   color: var(--ink);
   font: 400 16px/1.6 var(--sans);
   transition:
     background-color 0.22s,
     color 0.22s;
+}
+.plexus-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 button,
 input,
@@ -497,14 +506,52 @@ svg {
   grid-template-columns: 7fr 4fr;
   gap: clamp(24px, 7vw, 110px);
 }
+.about-grid {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  grid-template-areas:
+    "statement portrait"
+    "details portrait";
+  row-gap: clamp(24px, 3vw, 38px);
+}
 .about-statement {
+  grid-area: statement;
+  align-self: end;
   font-size: clamp(22px, 3vw, 42px);
   line-height: 1.35;
   letter-spacing: -0.055em;
   color: var(--ink);
   max-width: 32ch;
 }
+.about-portrait {
+  grid-area: portrait;
+  place-self: center;
+  width: min(100%, 330px);
+  perspective: 900px;
+  overflow: clip;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in srgb, #708da8 15%, transparent),
+    transparent 70%
+  );
+}
+.portrait-plane {
+  position: relative;
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+}
+.about-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.about-portrait canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .about-details {
+  grid-area: details;
   border-left: 1px solid var(--line);
   padding-left: 24px;
   align-self: start;
@@ -879,6 +926,9 @@ textarea[aria-invalid="true"] {
 .swarm-cursor span {
   margin-top: 12px;
 }
+.swarm-cursor:not([data-target]) span {
+  visibility: hidden;
+}
 .swarm-box {
   border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
   box-shadow: inset 0 0 0 1px var(--bg);
@@ -1084,6 +1134,15 @@ textarea[aria-invalid="true"] {
   .arena-teaser {
     grid-template-columns: 1fr;
   }
+  .about-grid {
+    grid-template-areas:
+      "statement"
+      "portrait"
+      "details";
+  }
+  .about-portrait {
+    width: min(70vw, 260px);
+  }
   .about-details {
     padding-left: 15px;
   }
@@ -1126,7 +1185,8 @@ textarea[aria-invalid="true"] {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .swarm-layer {
+  .swarm-layer,
+  .plexus-background {
     display: none !important;
   }
 }

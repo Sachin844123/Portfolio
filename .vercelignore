@@ -1,0 +1,11 @@
+# Keep local credentials, tooling, and generated data out of CLI uploads.
+.env*
+.agents/
+.codex/
+.aws/
+.firebase/
+tmp/
+playwright-report/
+test-results/
+*.log
+tsconfig.tsbuildinfo

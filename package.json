@@ -50,5 +50,8 @@
     "prettier": "latest",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "re2@1.24.1": true
   }
 }

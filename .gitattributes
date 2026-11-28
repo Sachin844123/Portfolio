@@ -1,3 +1,4 @@
 * text=auto eol=lf
+run.bat text eol=crlf
 *.pdf binary
 *.png binary

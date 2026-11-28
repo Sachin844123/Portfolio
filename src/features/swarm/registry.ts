@@ -50,16 +50,9 @@ export function ready(task: Task, tasks: Map<string, Task>) {
   );
 }
 export function pointerPoint(kind: Kind, progress: number, rect: DOMRect) {
-  if (kind === "text") {
-    const lines = Math.max(1, Math.min(4, Math.round(rect.height / 43)));
-    const step = progress * lines;
-    return {
-      x: rect.left + rect.width * (progress >= 0.99 ? 0.98 : step % 1),
-      y:
-        rect.top +
-        (rect.height * (Math.min(Math.floor(step), lines - 1) + 0.65)) / lines,
-    };
-  }
-  const x = rect.left + Math.max(12, rect.width * progress);
-  return { x, y: rect.top + (kind === "line" ? 0 : rect.height * progress) };
+  const x = rect.left + rect.width * progress;
+  if (kind === "line" || kind === "structure") return { x, y: rect.top };
+  if (kind === "text")
+    return { x, y: rect.top + Math.min(24, rect.height / 2) };
+  return { x, y: rect.top + rect.height * progress };
 }

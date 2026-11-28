@@ -53,7 +53,14 @@ export function CertificateGallery({
     <>
       <div className="certificate-grid" data-count={records.length}>
         {records.map((item, position) => (
-          <article key={item.id} className="certificate-card">
+          <article
+            key={item.id}
+            className="certificate-card"
+            data-swarm-id={`certificate-media-${item.id}`}
+            data-swarm-section="credentials"
+            data-swarm-type="media"
+            data-swarm-dependency="credentials"
+          >
             <button
               type="button"
               className="certificate-thumb"

@@ -85,8 +85,10 @@ export function digest(value: string) {
     !secret ||
     (process.env.VERCEL_ENV === "production" &&
       (secret.length < 32 || secret.startsWith("local-only")))
-  )
+  ) {
+    console.error("RATE_LIMIT_SECRET is missing or invalid.");
     throw new Error("Rate limit secret unavailable.");
+  }
   return createHmac("sha256", secret).update(value).digest("hex");
 }
 

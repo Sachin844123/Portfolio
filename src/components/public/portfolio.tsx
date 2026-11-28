@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { RecordData } from "@/lib/schema";
 import { Topology } from "@/components/three/topology";
+import { InteractivePortrait } from "./interactive-portrait";
 import { CertificateGallery } from "./certificates";
 import { ContactForm } from "./contact";
 import { Magnetic } from "./magnetic";
@@ -346,7 +347,14 @@ export function HomeSections({
           >
             {profile.description}
           </p>
-          <div className="about-details">
+          <InteractivePortrait />
+          <div
+            className="about-details"
+            data-swarm-id="about-focus"
+            data-swarm-section="about"
+            data-swarm-type="text"
+            data-swarm-dependency="about"
+          >
             <span className="metadata">Current focus</span>
             <ul>
               <li>Web application security</li>
