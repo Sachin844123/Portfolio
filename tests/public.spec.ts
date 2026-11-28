@@ -215,6 +215,126 @@ test("protected pages and APIs reject anonymous access and invalid origins", asy
   ).toContain("xml");
 });
 
+test("administrator login hydrates with browser-added control attributes", async ({
+  page,
+}) => {
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydrat/i.test(message.text())) {
+      warnings.push(message.text());
+    }
+  });
+  await page.addInitScript(() => {
+    const markControls = () => {
+      document
+        .querySelectorAll(".login-shell :is(input, button)")
+        .forEach((control) => {
+          control.setAttribute("fdprocessedid", "browser-autofill");
+        });
+    };
+    const observer = new MutationObserver(markControls);
+    observer.observe(document, { childList: true, subtree: true });
+    window.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        markControls();
+        observer.disconnect();
+      },
+      { once: true },
+    );
+  });
+
+  await page.goto("/user/who/admin");
+  await expect(page.getByLabel("Email")).toHaveAttribute(
+    "fdprocessedid",
+    "browser-autofill",
+  );
+  await page.getByRole("button", { name: /theme system/i }).click();
+  await expect(
+    page.getByRole("button", { name: /theme light/i }),
+  ).toBeVisible();
+  const password = page.getByLabel("Password", { exact: true });
+  await expect(password).toHaveAttribute("type", "password");
+  await password.fill("example-test-password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("example-test-password");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reset password" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Return to sign-in" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  expect(warnings).toEqual([]);
+});
+
+test("editorial homepage shows project previews and opens case studies, experience, and certificates", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(11, 11, 13)",
+  );
+  for (const name of ["GitHub", "LinkedIn"]) {
+    await expect(
+      page
+        .getByRole("navigation", { name: "Professional profiles" })
+        .getByRole("link", { name, exact: true })
+        .locator("svg"),
+    ).toBeAttached();
+  }
+
+  const projects = page.locator("#projects");
+  for (const title of ["Attack Chain Autopsy Engine", "ScamShield"]) {
+    const preview = projects.getByRole("img", {
+      name: `${title} interface preview`,
+    });
+    await preview.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  await projects.getByText("Case study", { exact: true }).first().click();
+  await expect(
+    projects.getByText("Architecture", { exact: true }).first(),
+  ).toBeVisible();
+
+  const experience = page.locator("#experience");
+  await experience
+    .getByText("Responsibilities", { exact: true })
+    .first()
+    .click();
+  await expect(
+    experience.getByText(/Developed application features/),
+  ).toBeVisible();
+
+  const certificate = page.getByRole("button", {
+    name: /^View credential for Certified Cybersecurity Foundations/,
+  });
+  const homepageCertificateImages = page.locator(
+    'main img[src*="/certificates/"]',
+  );
+  await expect(homepageCertificateImages).toHaveCount(0);
+  await expect(certificate.locator("..")).toHaveClass("record-actions");
+  await certificate.click();
+  await expect(page.getByRole("dialog")).toHaveClass(/dialog-full/);
+  await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(certificate).toBeFocused();
+  await expect(homepageCertificateImages).toHaveCount(0);
+
+  await page.getByRole("button", { name: /theme system/i }).click();
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(243, 239, 231)",
+  );
+});
+
 test("the portrait loads and the Plexus keeps moving across themes, scrolling and navigation", async ({
   page,
 }) => {

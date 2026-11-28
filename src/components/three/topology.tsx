@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 const Model = dynamic(() => import("./topology-model"), { ssr: false });
 
@@ -49,6 +50,16 @@ export function Topology() {
   }, []);
   return (
     <div className="topology" ref={ref} aria-hidden="true">
+      <picture className="sculpture-still">
+        <source srcSet="/images/encrypted-sculpture.webp" type="image/webp" />
+        <Image
+          src="/images/topology.svg"
+          alt=""
+          fill
+          unoptimized
+          loading="eager"
+        />
+      </picture>
       {render && <Model />}
     </div>
   );

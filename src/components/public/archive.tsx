@@ -34,11 +34,7 @@ export function ProjectArchive({ projects }: { projects: RecordData[] }) {
       {visible.length ? (
         <div className="project-grid" data-count={visible.length}>
           {visible.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              index={projects.indexOf(project)}
-            />
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       ) : (
@@ -171,7 +167,7 @@ export function EventArchive({
                 <article key={event.id} className="event-row">
                   <span className="metadata">
                     {event.eventDate}
-                    <br />
+                    {event.eventDate && event.participationType && <br />}
                     {event.participationType}
                   </span>
                   <div>

@@ -1,15 +1,8 @@
 "use client";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Line } from "@react-three/drei";
-import {
-  Component,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Group, Vector3 } from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Group, MathUtils, PMREMGenerator } from "three";
 
 class GraphicFallback extends Component<
   { children: ReactNode },
@@ -24,73 +17,84 @@ class GraphicFallback extends Component<
   }
 }
 
-function Lattice({ light }: { light: boolean }) {
+function Sculpture({ light }: { light: boolean }) {
   const group = useRef<Group>(null);
-  const [wires, nodes] = useMemo(() => {
-    const rings = 72,
-      bands = 8;
-    const point = (step: number, band: number) => {
-      const t = (step * Math.PI * 2) / rings;
-      const a = (band * Math.PI * 2) / bands;
-      const r = 1.28 + 0.45 * Math.cos(3 * t) + 0.2 * Math.cos(a + 3 * t);
-      return new Vector3(
-        r * Math.cos(2 * t),
-        r * Math.sin(2 * t),
-        0.57 * Math.sin(3 * t) + 0.23 * Math.sin(a + 3 * t),
-      );
+  const getSceneState = useThree((state) => state.get);
+  const ready = useRef(false);
+  useEffect(() => {
+    const { gl, scene } = getSceneState();
+    const room = new RoomEnvironment();
+    const generator = new PMREMGenerator(gl);
+    const environment = generator.fromScene(room, 0.07);
+    scene.environment = environment.texture;
+    return () => {
+      scene.environment = null;
+      environment.dispose();
+      generator.dispose();
+      room.dispose();
     };
-    const lines = Array.from({ length: bands }, (_, b) =>
-      Array.from({ length: rings + 1 }, (_, i) => point(i, b)),
-    );
-    const braces = Array.from({ length: rings / 3 }, (_, i) =>
-      Array.from({ length: bands + 1 }, (_, b) => point(i * 3, b)),
-    );
-    return [
-      [...lines, ...braces],
-      Array.from({ length: 18 }, (_, i) => point(i * 4, i % bands)),
-    ];
-  }, []);
-  useFrame((state, delta) => {
+  }, [getSceneState]);
+
+  useFrame(({ gl, pointer, clock }, delta) => {
     if (!group.current) return;
-    const factor = Math.min(1, delta * 2.5);
-    const spin = state.clock.elapsedTime * 0.12;
-    const scroll = Math.min(
-      window.scrollY / Math.max(window.innerHeight, 1),
-      1,
+    if (!ready.current) {
+      ready.current = true;
+      gl.domElement.setAttribute("data-sculpture-ready", "");
+    }
+    group.current.rotation.x = MathUtils.damp(
+      group.current.rotation.x,
+      0.43 - pointer.y * 0.38,
+      4,
+      delta,
     );
-    group.current.rotation.x +=
-      (0.38 +
-        state.pointer.y * 0.3 +
-        scroll * 0.25 -
-        group.current.rotation.x) *
-      factor;
-    group.current.rotation.y +=
-      (spin + state.pointer.x * 0.28 - group.current.rotation.y) * factor;
-    group.current.rotation.z = -0.27;
-    state.camera.position.z +=
-      (5.8 + scroll * 0.6 - state.camera.position.z) * factor;
+    group.current.rotation.y = MathUtils.damp(
+      group.current.rotation.y,
+      0.42 + pointer.x * 0.54 + Math.sin(clock.elapsedTime * 0.45) * 0.12,
+      4,
+      delta,
+    );
   });
+
   return (
-    <group ref={group}>
-      {wires.map((points, index) => (
-        <Line
-          key={index}
-          points={points}
-          color={light ? "#313137" : "#edeef4"}
-          opacity={index < 8 ? 0.39 : 0.26}
-          transparent
-          lineWidth={index < 8 ? 1 : 0.7}
+    <group ref={group} rotation={[0.43, 0.42, -0.38]}>
+      <mesh>
+        <torusKnotGeometry args={[1.32, 0.27, 220, 8, 2, 3]} />
+        <meshStandardMaterial
+          color={light ? "#9c754b" : "#c6ab80"}
+          metalness={0.9}
+          roughness={0.26}
+          flatShading
         />
-      ))}
-      {nodes.map((point, index) => (
-        <mesh key={index} position={point}>
-          <sphereGeometry args={[index % 4 === 0 ? 0.036 : 0.018, 8, 6]} />
-          <meshBasicMaterial color={light ? "#242429" : "#f5f5f7"} />
-        </mesh>
-      ))}
+      </mesh>
+      <mesh rotation={[0.35, 0.48, 0.61]}>
+        <torusGeometry args={[2.0, 0.018, 6, 112, Math.PI * 1.7]} />
+        <meshStandardMaterial
+          color="#c6ab80"
+          metalness={0.75}
+          roughness={0.31}
+        />
+      </mesh>
+      <mesh rotation={[1.34, 0.16, -0.55]}>
+        <torusGeometry args={[1.93, 0.014, 6, 112, Math.PI * 1.45]} />
+        <meshStandardMaterial
+          color="#a48c68"
+          metalness={0.72}
+          roughness={0.35}
+        />
+      </mesh>
+      <mesh rotation={[0.33, 0.6, 0.12]}>
+        <icosahedronGeometry args={[0.53, 0]} />
+        <meshStandardMaterial
+          color="#454040"
+          metalness={0.8}
+          roughness={0.27}
+          flatShading
+        />
+      </mesh>
     </group>
   );
 }
+
 export default function TopologyModel() {
   const [light, setLight] = useState(
     () => document.documentElement.dataset.theme === "light",
@@ -124,9 +128,19 @@ export default function TopologyModel() {
         className="webgl"
         dpr={[1, 1.4]}
         gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-        camera={{ position: [0, 0, 5.8], fov: 44 }}
+        camera={{ position: [0, 0, 7.15], fov: 43 }}
       >
-        <Lattice light={light} />
+        <directionalLight
+          position={[-3, 4, 6]}
+          intensity={3.2}
+          color="#fff1d6"
+        />
+        <directionalLight
+          position={[4, -1, -3]}
+          intensity={2.4}
+          color="#c6ab80"
+        />
+        <Sculpture light={light} />
       </Canvas>
     </GraphicFallback>
   );

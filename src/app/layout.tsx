@@ -28,7 +28,8 @@ export default async function RootLayout({
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: theme }} />
       </head>
-      <body>
+      {/* Browser extensions can add attributes to body before React hydrates. */}
+      <body suppressHydrationWarning>
         <Plexus />
         {children}
       </body>

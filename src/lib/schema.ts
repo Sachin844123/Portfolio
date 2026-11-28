@@ -108,6 +108,7 @@ const fields = {
       "winner",
       "finalist",
       "qualification",
+      "completion",
     ]),
   ),
   credentialId: optional(label),
@@ -205,13 +206,7 @@ export const modules: Record<
       "ctfTimeUrl",
       "privacyReviewed",
     ],
-    required: [
-      "slug",
-      "organizer",
-      "eventDate",
-      "participationType",
-      "eventStatus",
-    ],
+    required: ["slug", "organizer", "eventStatus"],
   },
   certificates: {
     label: "CTF certificates",
@@ -295,7 +290,16 @@ export const modules: Record<
   },
   experience: {
     label: "Experience",
-    fields: [...common, "issuer", "dateLabel", "location", "description"],
+    fields: [
+      ...common,
+      "issuer",
+      "dateLabel",
+      "location",
+      "description",
+      "imageUrl",
+      "pdfUrl",
+      "privacyReviewed",
+    ],
   },
   achievements: {
     label: "Research and achievements",
@@ -306,6 +310,7 @@ export const modules: Record<
       "dateLabel",
       "achievement",
       "description",
+      "certificateType",
       "imageUrl",
       "pdfUrl",
       "verificationUrl",
@@ -398,6 +403,16 @@ export function validateRecord(collection: Collection, input: unknown) {
           code: "custom",
           path: ["imageUrl"],
           message: "Add an image or a PDF.",
+        });
+      if (
+        collection === "events" &&
+        record.eventStatus?.toLowerCase() === "upcoming" &&
+        !record.eventDate
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["eventDate"],
+          message: "Add a date for an upcoming event.",
         });
       if (
         allowed.fields.some(

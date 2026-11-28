@@ -1,10 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { contactSchema, inquiryCategories } from "@/lib/schema";
 import { sendMetric } from "./metric";
+import { Magnetic } from "./magnetic";
 
 export function ContactForm({
   enabled,
@@ -94,8 +95,9 @@ export function ContactForm({
           ] as const
         ).map(([name, label, type, required, autoComplete, max]) => (
           <label className="field" key={name}>
-            {label}
+            <span className="contact-label">{label}</span>
             <input
+              placeholder=" "
               name={name}
               type={type}
               required={required}
@@ -114,7 +116,7 @@ export function ContactForm({
           </label>
         ))}
         <label className="field">
-          Inquiry category
+          <span className="contact-label">Inquiry category</span>
           <select name="category" defaultValue="General inquiry">
             {inquiryCategories.map((category) => (
               <option key={category}>{category}</option>
@@ -122,12 +124,19 @@ export function ContactForm({
           </select>
         </label>
         <label className="field wide">
-          Subject
-          <input name="subject" required minLength={3} maxLength={150} />
+          <span className="contact-label">Subject</span>
+          <input
+            placeholder=" "
+            name="subject"
+            required
+            minLength={3}
+            maxLength={150}
+          />
         </label>
         <label className="field wide">
-          Message
+          <span className="contact-label">Message</span>
           <textarea
+            placeholder=" "
             name="message"
             required
             minLength={15}
@@ -149,17 +158,23 @@ export function ContactForm({
           <Link href="/privacy">privacy policy</Link>.
         </span>
       </label>
-      <Button
-        variant="primary"
-        type="submit"
-        disabled={state.pending || !enabled}
-      >
-        {state.pending ? "Sending…" : "Send message"} <ArrowUpRight size={16} />
-      </Button>
+      <Magnetic>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={state.pending || !enabled}
+        >
+          {state.pending ? "Sending…" : "Send message"}{" "}
+          <ArrowUpRight size={16} />
+        </Button>
+      </Magnetic>
       <p
         role="status"
-        className={state.success ? "success-text" : "error-text"}
+        className={
+          state.success ? "success-text contact-success" : "error-text"
+        }
       >
+        {state.success && <CircleCheck size={17} aria-hidden />}
         {state.message ||
           (!enabled
             ? "The form is offline. You can still reach me by email."

@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 const modes = ["system", "light", "dark"] as const;
 type Mode = (typeof modes)[number];
 const icons = { system: Monitor, light: Sun, dark: Moon };
-export function ThemeSwitch() {
+export function ThemeSwitch({
+  suppressHydrationWarning,
+}: { suppressHydrationWarning?: boolean } = {}) {
   const [mode, setMode] = useState<Mode>("system");
   useEffect(() => {
     const preference = () => {
@@ -41,6 +43,7 @@ export function ThemeSwitch() {
     <Button
       size="icon"
       variant="ghost"
+      suppressHydrationWarning={suppressHydrationWarning}
       aria-label={`Theme ${mode}. Switch to ${next}`}
       title={`Theme ${mode}. Switch to ${next}`}
       onClick={() => {

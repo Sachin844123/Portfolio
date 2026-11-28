@@ -57,6 +57,7 @@ const choices: Partial<Record<Field, readonly string[]>> = {
     "winner",
     "finalist",
     "qualification",
+    "completion",
   ],
   eventStatus: [
     "Participated",

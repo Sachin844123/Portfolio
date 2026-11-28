@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, ArrowUp } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { Navigation, Monogram, type NavLink } from "./navigation";
 import { publicContent } from "@/lib/repository";
+import { PageCrossfade } from "./page-crossfade";
+import { SocialIcon } from "./social-icon";
 
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
   const data = await publicContent();
@@ -36,7 +38,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
         name={name}
         resume={Boolean(data.resume[0]?.pdfUrl)}
       />
-      {children}
+      <PageCrossfade>{children}</PageCrossfade>
       <footer
         className="site-footer"
         data-swarm-id="footer"
@@ -65,8 +67,8 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
                     target="_blank"
                     rel="noreferrer"
                   >
+                    <SocialIcon href={record.profileUrl} />
                     {record.title}
-                    <ArrowUpRight size={14} />
                   </a>
                 ),
             )}
@@ -79,8 +81,8 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
                     target="_blank"
                     rel="noreferrer"
                   >
+                    <SocialIcon href={record.profileUrl} platform />
                     {record.title}
-                    <ArrowUpRight size={14} />
                   </a>
                 ),
             )}

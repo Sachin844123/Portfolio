@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -20,14 +20,19 @@ export function CertificateGallery({
   records,
   eventNames = {},
   analytics,
+  compact = false,
+  buttonLabel = "View certificate",
 }: {
   records: RecordData[];
   eventNames?: Record<string, string>;
   analytics?: boolean;
+  compact?: boolean;
+  buttonLabel?: string;
 }) {
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const mediaRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [pdf, setPdf] = useState(false);
@@ -39,85 +44,98 @@ export function CertificateGallery({
     setPdf(false);
     if (analytics) sendMetric("certificate");
   };
-  useEffect(() => {
-    const element = dialog.current;
-    const onClose = () => {
-      setFull(false);
-      opener.current?.focus();
-    };
-    element?.addEventListener("close", onClose);
-    return () => element?.removeEventListener("close", onClose);
-  }, []);
   if (!records.length) return null;
+  function openCertificate(position: number, button: HTMLButtonElement) {
+    opener.current = button;
+    choose(position);
+    setFull(compact);
+    setOpen(true);
+    dialog.current?.showModal();
+  }
   return (
     <>
-      <div className="certificate-grid" data-count={records.length}>
-        {records.map((item, position) => (
-          <article
-            key={item.id}
-            className="certificate-card"
-            data-swarm-id={`certificate-media-${item.id}`}
-            data-swarm-section="credentials"
-            data-swarm-type="media"
-            data-swarm-dependency="credentials"
-          >
-            <button
-              type="button"
-              className="certificate-thumb"
-              aria-label={`View certificate for ${item.title}`}
-              onClick={(event) => {
-                opener.current = event.currentTarget;
-                choose(position);
-                dialog.current?.showModal();
-              }}
+      {compact ? (
+        <>
+          {records.map((item, position) => (
+            <Button
+              key={item.id}
+              aria-label={`${buttonLabel} for ${item.title}`}
+              onClick={(event) =>
+                openCertificate(position, event.currentTarget)
+              }
             >
-              {item.imageUrl ? (
-                <CertificateImage url={item.imageUrl} title={item.title} />
-              ) : (
-                <FileBadge size={42} strokeWidth={1} />
-              )}
-            </button>
-            <div className="certificate-caption">
-              <span className="metadata">
-                {item.issuer}
-                {item.issueDate ? ` / ${item.issueDate}` : ""}
-              </span>
-              <h3>{item.title}</h3>
-              {item.eventId && eventNames[item.eventId] && (
-                <p>{eventNames[item.eventId]}</p>
-              )}
-              <span className="status-tag">
-                {item.certificateType ?? item.credentialType}
-              </span>
-              <div className="link-group">
-                <Button
-                  onClick={(event) => {
-                    opener.current = event.currentTarget;
-                    choose(position);
-                    dialog.current?.showModal();
-                  }}
-                >
-                  View certificate <Expand size={14} />
-                </Button>
-                {item.verificationUrl && (
-                  <a
-                    className="inline-link"
-                    href={item.verificationUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Verify <ArrowUpRight size={14} />
-                  </a>
+              {buttonLabel} <Expand size={14} aria-hidden />
+            </Button>
+          ))}
+        </>
+      ) : (
+        <div className="certificate-grid" data-count={records.length}>
+          {records.map((item, position) => (
+            <article key={item.id} className="certificate-card">
+              <button
+                type="button"
+                className="certificate-thumb"
+                aria-label={`View certificate for ${item.title}`}
+                onClick={(event) =>
+                  openCertificate(position, event.currentTarget)
+                }
+              >
+                {item.imageUrl ? (
+                  <CertificateImage url={item.imageUrl} title={item.title} />
+                ) : (
+                  <FileBadge size={42} strokeWidth={1} />
                 )}
+              </button>
+              <div className="certificate-caption">
+                <span className="metadata">
+                  {item.issuer}
+                  {item.issueDate
+                    ? ` / ${item.issueDate}`
+                    : item.year
+                      ? ` / ${item.year}`
+                      : ""}
+                </span>
+                <h3>{item.title}</h3>
+                {item.eventId && eventNames[item.eventId] && (
+                  <p>{eventNames[item.eventId]}</p>
+                )}
+                {(item.certificateType || item.credentialType) && (
+                  <span className="status-tag">
+                    {item.certificateType ?? item.credentialType}
+                  </span>
+                )}
+                <div className="link-group">
+                  <Button
+                    onClick={(event) =>
+                      openCertificate(position, event.currentTarget)
+                    }
+                  >
+                    View certificate <Expand size={14} />
+                  </Button>
+                  {item.verificationUrl && (
+                    <a
+                      className="inline-link"
+                      href={item.verificationUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Verify <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
-      </div>
+            </article>
+          ))}
+        </div>
+      )}
       <dialog
         className={`certificate-dialog ${full ? "dialog-full" : ""}`}
         ref={dialog}
-        aria-labelledby="certificate-title"
+        aria-labelledby={titleId}
+        onClose={() => {
+          setOpen(false);
+          opener.current?.focus();
+        }}
         onKeyDown={(event) => {
           if (records.length < 2) return;
           if (event.key === "ArrowLeft") {
@@ -133,7 +151,7 @@ export function CertificateGallery({
         <div className="viewer-header">
           <div>
             <span className="metadata">{active.issuer}</span>
-            <h2 id="certificate-title">{active.title}</h2>
+            <h2 id={titleId}>{active.title}</h2>
           </div>
           <Button
             size="icon"
@@ -144,22 +162,27 @@ export function CertificateGallery({
             <X size={21} />
           </Button>
         </div>
-        <div className="viewer-stage" ref={mediaRef}>
-          {(pdf || !active.imageUrl) && active.pdfUrl ? (
-            <iframe
-              src={active.pdfUrl}
-              title={`${active.title} PDF`}
-              style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
-              loading="lazy"
-            />
-          ) : active.imageUrl ? (
-            <div
-              className="viewer-image"
-              style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
-            >
-              <CertificateImage url={active.imageUrl} title={active.title} />
-            </div>
-          ) : null}
+        <div className="viewer-stage">
+          {open &&
+            ((pdf || !active.imageUrl) && active.pdfUrl ? (
+              <iframe
+                src={active.pdfUrl}
+                title={`${active.title} PDF`}
+                style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
+                loading="lazy"
+              />
+            ) : active.imageUrl ? (
+              <div
+                className="viewer-image"
+                style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
+              >
+                <CertificateImage
+                  key={active.imageUrl}
+                  url={active.imageUrl}
+                  title={active.title}
+                />
+              </div>
+            ) : null)}
         </div>
         <div className="viewer-tools">
           {records.length > 1 && (

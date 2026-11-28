@@ -6,8 +6,14 @@ import {
   ArrowRight,
   ArrowUpRight,
   Crosshair,
-  GitBranch,
   Network,
+  Code2,
+  Fingerprint,
+  FlaskConical,
+  Layers3,
+  Plus,
+  Terminal,
+  Workflow,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RecordData } from "@/lib/schema";
@@ -16,6 +22,22 @@ import { InteractivePortrait } from "./interactive-portrait";
 import { CertificateGallery } from "./certificates";
 import { ContactForm } from "./contact";
 import { Magnetic } from "./magnetic";
+import { Spotlight } from "./pointer-surface";
+import { SocialIcon } from "./social-icon";
+
+const expertiseIcons = {
+  "offensive-security": Crosshair,
+  "application-security": Fingerprint,
+  "security-tools": Terminal,
+  "systems-networking": Network,
+  "security-automation": Workflow,
+  "research-concepts": FlaskConical,
+};
+
+const projectPreviews: Record<string, string> = {
+  "attack-chain-autopsy-engine": "/images/projects/attack-chain.webp",
+  scamshield: "/images/projects/scamshield.webp",
+};
 
 export function Section({
   id,
@@ -46,7 +68,7 @@ export function Section({
         data-swarm-dependency={id}
       >
         <div>
-          <h2>{title}</h2>
+          <h2 className="section-reveal">{title}</h2>
           {intro && <p>{intro}</p>}
         </div>
         {action}
@@ -142,7 +164,7 @@ export function Hero({
         </div>
         <figure
           className="hero-figure"
-          aria-label="A three-dimensional model of connected nodes"
+          aria-label="An abstract metallic sculpture with intersecting orbits"
           data-swarm-id="topology"
           data-swarm-section="intro"
           data-swarm-type="graphics"
@@ -157,9 +179,8 @@ export function Hero({
           </div>
           <figcaption>
             <span>
-              <Network size={15} /> Network topology
+              <Layers3 size={15} /> Encrypted data sculpture
             </span>
-            <span>Interactive model</span>
           </figcaption>
         </figure>
       </div>
@@ -186,11 +207,7 @@ export function Hero({
                   rel="noreferrer"
                   key={link.id}
                 >
-                  {link.title === "GitHub" ? (
-                    <GitBranch size={16} />
-                  ) : (
-                    <ArrowUpRight size={16} />
-                  )}
+                  <SocialIcon href={link.profileUrl} />
                   {link.title}
                 </a>
               ),
@@ -216,16 +233,17 @@ export function Tags({ values }: { values?: string[] }) {
 
 export function ProjectCard({
   project,
-  index = 0,
   swarm = false,
   master,
 }: {
   project: RecordData;
-  index?: number;
   swarm?: boolean;
   master?: string;
 }) {
-  const image = project.thumbnailUrl ?? project.coverImageUrl;
+  const image =
+    project.thumbnailUrl ??
+    project.coverImageUrl ??
+    (project.slug ? projectPreviews[project.slug] : undefined);
   return (
     <article
       className="project-card"
@@ -241,27 +259,21 @@ export function ProjectCard({
         : {})}
     >
       <Link className="project-link" href={`/projects/${project.slug}`}>
-        <div className={`project-visual variant-${index % 3}`}>
-          {image ? (
+        {image && (
+          <div className="project-visual">
             <Image
-              width={900}
-              height={520}
+              width={1200}
+              height={750}
               unoptimized
               src={image}
-              alt={`${project.title} project media`}
+              alt={`${project.title} interface preview`}
               loading="lazy"
             />
-          ) : (
-            <div
-              role="img"
-              aria-label={`Conceptual illustration for ${project.title}`}
-              className="project-art"
-            />
-          )}
-          <span className="project-open">
-            <ArrowUpRight size={21} />
-          </span>
-        </div>
+            <span className="project-open">
+              <ArrowUpRight size={21} />
+            </span>
+          </div>
+        )}
         <div className="project-meta">
           <span>{project.category}</span>
           {project.year && <span>{project.year}</span>}
@@ -270,6 +282,37 @@ export function ProjectCard({
         <p>{project.summary}</p>
       </Link>
       <Tags values={project.technologies?.slice(0, 4)} />
+      {swarm &&
+        (project.problem || project.solution || project.architecture) && (
+          <details className="editorial-details">
+            <summary>
+              Case study <Plus size={16} aria-hidden />
+            </summary>
+            <dl>
+              {project.problem && (
+                <>
+                  <dt>Problem</dt>
+                  <dd>{project.problem}</dd>
+                </>
+              )}
+              {project.solution && (
+                <>
+                  <dt>Approach</dt>
+                  <dd>{project.solution}</dd>
+                </>
+              )}
+              {project.architecture && (
+                <>
+                  <dt>Architecture</dt>
+                  <dd>{project.architecture}</dd>
+                </>
+              )}
+            </dl>
+            <Link className="inline-link" href={`/projects/${project.slug}`}>
+              Read case study <ArrowUpRight size={14} />
+            </Link>
+          </details>
+        )}
     </article>
   );
 }
@@ -302,17 +345,24 @@ export function RecordRows({
             {r.description && <p>{r.description}</p>}
             <Tags values={r.skills} />
           </div>
-          {r.achievement && <span className="status-tag">{r.achievement}</span>}
-          {r.verificationUrl && (
-            <a
-              className="inline-link"
-              href={r.verificationUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Verify <ArrowUpRight size={14} />
-            </a>
-          )}
+          <div className="record-actions">
+            {r.achievement && (
+              <span className="status-tag">{r.achievement}</span>
+            )}
+            {r.certificateType && (r.imageUrl || r.pdfUrl) && (
+              <CertificateGallery records={[r]} compact />
+            )}
+            {r.verificationUrl && (
+              <a
+                className="inline-link"
+                href={r.verificationUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Verify <ArrowUpRight size={14} />
+              </a>
+            )}
+          </div>
         </article>
       ))}
     </div>
@@ -331,9 +381,6 @@ export function HomeSections({
   const selected = [...data.projects]
     .sort((a, b) => Number(b.featured) - Number(a.featured))
     .slice(0, 3);
-  const credentialMedia = data.credentials.filter(
-    (record) => record.imageUrl || record.pdfUrl,
-  );
   const panels: Record<string, React.ReactNode> = {
     about: profile?.description && (
       <Section id="about" title="About">
@@ -373,21 +420,26 @@ export function HomeSections({
     expertise: data.skills.length > 0 && (
       <Section id="expertise" title="Security expertise">
         <div className="expertise-grid">
-          {data.skills.map((r, i) => (
-            <article
-              key={r.id}
-              data-swarm-id={`skill-${r.id}`}
-              data-swarm-section="expertise"
-              data-swarm-type={i ? "duplicate" : "container"}
-              data-swarm-dependency={
-                i ? `expertise,skill-${data.skills[0].id}` : "expertise"
-              }
-            >
-              <Crosshair size={19} aria-hidden />
-              <h3>{r.title}</h3>
-              <Tags values={r.skills} />
-            </article>
-          ))}
+          {data.skills.map((record) => {
+            const Icon =
+              expertiseIcons[record.id as keyof typeof expertiseIcons] ?? Code2;
+            return (
+              <Spotlight
+                className="expertise-tile"
+                key={record.id}
+                data-swarm-id={`skill-${record.id}`}
+                data-swarm-section="expertise"
+                data-swarm-type="container"
+                data-swarm-dependency="expertise"
+              >
+                <div className="expertise-diagram" aria-hidden="true">
+                  <Icon size={28} strokeWidth={1.4} />
+                </div>
+                <h3>{record.title}</h3>
+                <Tags values={record.skills} />
+              </Spotlight>
+            );
+          })}
         </div>
       </Section>
     ),
@@ -403,13 +455,12 @@ export function HomeSections({
           </Button>
         }
       >
-        <div className="project-grid" data-count={selected.length}>
+        <div className="featured-projects">
           {selected.map((project, index) => (
             <ProjectCard
               swarm
               key={project.id}
               project={project}
-              index={index}
               master={index ? selected[0].id : undefined}
             />
           ))}
@@ -444,50 +495,114 @@ export function HomeSections({
     ),
     experience: data.experience.length > 0 && (
       <Section id="experience" title="Experience">
-        <RecordRows records={data.experience} section="experience" />
+        <ol className="experience-timeline">
+          {data.experience.map((record) => (
+            <li
+              key={record.id}
+              data-swarm-id={`experience-${record.id}`}
+              data-swarm-section="experience"
+              data-swarm-type="line"
+              data-swarm-dependency="experience"
+            >
+              <p className="metadata">
+                {[record.dateLabel ?? record.year, record.location]
+                  .filter(Boolean)
+                  .join(" / ")}
+              </p>
+              <div>
+                {record.issuer && (
+                  <div className="timeline-company">
+                    {record.issuer === "Unified Mentor" && (
+                      <Image
+                        unoptimized
+                        src="/images/unified-mentor.webp"
+                        alt=""
+                        width={34}
+                        height={34}
+                      />
+                    )}
+                    {record.issuer}
+                  </div>
+                )}
+                <h3>{record.title}</h3>
+                {record.description && (
+                  <details className="editorial-details">
+                    <summary>
+                      Responsibilities <Plus size={16} aria-hidden />
+                    </summary>
+                    <p>{record.description}</p>
+                  </details>
+                )}
+              </div>
+              {(record.imageUrl || record.pdfUrl) && (
+                <div className="record-actions">
+                  <CertificateGallery
+                    records={[record]}
+                    analytics={settings?.analyticsEnabled}
+                    compact
+                  />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
       </Section>
     ),
     credentials: data.credentials.length > 0 && (
       <Section id="credentials" title="Professional credentials">
-        <div className="credential-list">
+        <div className="record-list">
           {data.credentials.map((r) => (
             <article
               key={r.id}
+              className="record-row"
               data-swarm-id={`credential-${r.id}`}
               data-swarm-section="credentials"
-              data-swarm-type="container"
+              data-swarm-type="line"
               data-swarm-dependency="credentials"
             >
               <div className="metadata">
-                {r.issuer} {r.year && `/ ${r.year}`}
-              </div>
-              <h3>{r.title}</h3>
-              <p>{r.description}</p>
-              <div className="credential-status">
-                <span className="status-tag">{r.credentialType}</span>
-                {r.completionStatus && (
-                  <span className="metadata">{r.completionStatus}</span>
+                {r.issuer}
+                {(r.issueDate || r.year) && (
+                  <small>{r.issueDate ?? r.year}</small>
                 )}
               </div>
-              {r.verificationUrl && (
-                <a
-                  className="inline-link"
-                  href={r.verificationUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Verify <ArrowUpRight size={14} />
-                </a>
-              )}
+              <div>
+                <h3>{r.title}</h3>
+                {r.description && <p>{r.description}</p>}
+                {(r.credentialType || r.completionStatus) && (
+                  <div className="credential-status">
+                    {r.credentialType && (
+                      <span className="status-tag">{r.credentialType}</span>
+                    )}
+                    {r.completionStatus && (
+                      <span className="metadata">{r.completionStatus}</span>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="record-actions">
+                {(r.imageUrl || r.pdfUrl) && (
+                  <CertificateGallery
+                    records={[r]}
+                    compact
+                    buttonLabel="View credential"
+                    analytics={settings?.analyticsEnabled}
+                  />
+                )}
+                {r.verificationUrl && (
+                  <a
+                    className="inline-link"
+                    href={r.verificationUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Verify <ArrowUpRight size={14} />
+                  </a>
+                )}
+              </div>
             </article>
           ))}
         </div>
-        {credentialMedia.length > 0 && (
-          <CertificateGallery
-            records={credentialMedia}
-            analytics={settings?.analyticsEnabled}
-          />
-        )}
       </Section>
     ),
     research: data.achievements.length > 0 && (
