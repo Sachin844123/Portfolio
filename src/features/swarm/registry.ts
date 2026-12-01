@@ -30,29 +30,21 @@ export type Task = {
   priority: number;
   duration: number;
   geometry?: DOMRect;
-  progress: number;
   agent?: number;
   state: "queued" | "running" | "done";
 };
 export const duration: Record<Kind, number> = {
-  structure: 410,
-  container: 570,
-  text: 635,
-  interface: 560,
-  line: 470,
-  media: 680,
-  graphics: 1020,
-  duplicate: 580,
+  structure: 190,
+  container: 260,
+  text: 1100,
+  interface: 210,
+  line: 200,
+  media: 370,
+  graphics: 440,
+  duplicate: 235,
 };
 export function ready(task: Task, tasks: Map<string, Task>) {
   return task.dependencies.every(
     (id) => !tasks.has(id) || tasks.get(id)?.state === "done",
   );
-}
-export function pointerPoint(kind: Kind, progress: number, rect: DOMRect) {
-  const x = rect.left + rect.width * progress;
-  if (kind === "line" || kind === "structure") return { x, y: rect.top };
-  if (kind === "text")
-    return { x, y: rect.top + Math.min(24, rect.height / 2) };
-  return { x, y: rect.top + rect.height * progress };
 }

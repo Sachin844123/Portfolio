@@ -70,6 +70,72 @@ test("swarm runs on a fresh document, can be skipped, finishes on scroll and lea
   await expect(page.getByTestId("swarm")).toHaveCount(0);
 });
 
+test("swarm sizes the cursor and follows the active text edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const samples = {
+      tools: [] as string[],
+      caretWidth: 0,
+      edgeError: Infinity,
+      firstLineBleed: null as boolean | null,
+    };
+    Object.assign(window, { swarmSamples: samples });
+    new MutationObserver(() => {
+      const cursor = document.querySelector<HTMLElement>(
+        '.swarm-cursor[data-target="hero-title"]:not([hidden])',
+      );
+      const heading = document.getElementById("hero-title");
+      if (!cursor || !heading) return;
+      const tool = cursor.dataset.tool!;
+      if (!samples.tools.includes(tool)) samples.tools.push(tool);
+      if (tool !== "text") return;
+      const mask = heading.style.getPropertyValue("--swarm-text-mask");
+      const edge = mask.match(
+        /100% [\d.]+px, ([\d.]+)px [\d.]+px, [\d.]+px ([\d.]+)px/,
+      );
+      const icon = cursor.querySelector(".swarm-icon-text");
+      if (!edge || !icon) return;
+      samples.caretWidth = icon.getBoundingClientRect().width;
+      const headingBounds = heading.getBoundingClientRect();
+      samples.edgeError = Math.abs(
+        cursor.getBoundingClientRect().left -
+          (headingBounds.left + Number(edge[1])),
+      );
+      const secondLine = heading.querySelector("span");
+      if (secondLine && samples.firstLineBleed === null) {
+        samples.firstLineBleed =
+          headingBounds.top + Number(edge[2]) >
+          secondLine.getBoundingClientRect().top + 1;
+      }
+    }).observe(document, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-tool", "style"],
+    });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Skip animation" }),
+  ).toBeVisible();
+  await expect(page.locator(".swarm-decoration")).toBeHidden();
+  const samples = await page.evaluate(
+    () =>
+      Reflect.get(window, "swarmSamples") as {
+        tools: string[];
+        caretWidth: number;
+        edgeError: number;
+        firstLineBleed: boolean | null;
+      },
+  );
+  expect(samples.tools).toEqual(["pointer", "crosshair", "text"]);
+  expect(samples.caretWidth).toBe(15);
+  expect(samples.edgeError).toBeLessThan(1);
+  expect(samples.firstLineBleed).toBe(false);
+});
+
 test("swarm builds lower sections only during scrolling and pauses with readable content", async ({
   page,
 }) => {

@@ -910,35 +910,49 @@ textarea[aria-invalid="true"] {
   will-change: transform;
 }
 .swarm-cursor {
-  display: flex;
-  align-items: start;
-  gap: 3px;
+  --cursor-size: 15px;
+  z-index: 1;
+  width: 1px;
+  height: 1px;
+  color: var(--accent);
+  filter: drop-shadow(0 0 1px var(--bg));
+}
+.swarm-cursor:nth-of-type(3n) {
   color: var(--ink);
-  filter: drop-shadow(0 1px 3px var(--bg));
 }
-.swarm-cursor::before {
-  content: attr(data-glyph);
-  font: 700 18px/1 var(--mono);
+.swarm-icon {
+  display: none;
+  position: absolute;
+  width: var(--cursor-size);
+  height: var(--cursor-size);
+  max-width: none;
+  stroke-width: 1.75;
 }
-.swarm-cursor span,
-.swarm-box::after {
-  font: 520 9px/1.15 var(--mono);
-  background: var(--ink);
-  color: var(--bg);
-  padding: 3px 5px;
-  border-radius: 2px;
-  white-space: nowrap;
+.swarm-cursor[data-tool="pointer"] .swarm-icon-pointer,
+.swarm-cursor[data-tool="crosshair"] .swarm-icon-crosshair,
+.swarm-cursor[data-tool="text"] .swarm-icon-text,
+.swarm-cursor[data-tool="pen"] .swarm-icon-pen,
+.swarm-cursor[data-tool="copy"] .swarm-icon-copy {
+  display: block;
 }
-.swarm-cursor span {
-  margin-top: 12px;
+.swarm-icon-pointer,
+.swarm-icon-pen {
+  top: -2px;
+  left: -2px;
 }
-.swarm-cursor:not([data-target]) span {
-  visibility: hidden;
+.swarm-icon-pointer {
+  fill: currentColor;
+  stroke: var(--bg);
+}
+.swarm-icon-crosshair,
+.swarm-icon-text,
+.swarm-icon-copy {
+  top: calc(var(--cursor-size) / -2);
+  left: calc(var(--cursor-size) / -2);
 }
 .swarm-box {
-  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
-  box-shadow: inset 0 0 0 1px var(--bg);
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
 .swarm-box[data-kind="text"] {
   border-style: dashed;
@@ -947,10 +961,17 @@ textarea[aria-invalid="true"] {
   content: attr(data-measure);
   position: absolute;
   right: 0;
-  bottom: -15px;
+  top: calc(100% + 3px);
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 2px;
+  padding: 1px 3px;
+  white-space: nowrap;
+  font: 550 8px/1.25 var(--mono);
 }
-.swarm-box[data-kind="line"] {
+.swarm-box:is([data-kind="line"], [data-kind="structure"]) {
   border-width: 1px 0 0;
+  background: none;
 }
 .swarm-control {
   position: absolute;
@@ -973,11 +994,19 @@ textarea[aria-invalid="true"] {
   padding-inline: 8px;
 }
 [data-swarm-build]:not(:focus-within) {
-  clip-path: inset(0 calc(100% - var(--build, 100%)) 0 0);
+  clip-path: var(
+    --swarm-text-mask,
+    inset(0 calc(100% - var(--build, 100%)) 0 0)
+  );
 }
 [data-swarm-build="media"]:not(:focus-within),
 [data-swarm-build="graphics"]:not(:focus-within) {
   clip-path: inset(0 0 calc(100% - var(--build, 100%)) 0);
+}
+@media (max-width: 700px) {
+  .swarm-cursor {
+    --cursor-size: 13px;
+  }
 }
 @media (max-width: 1040px) {
   .primary-nav {

@@ -1,20 +1,26 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FastForward } from "lucide-react";
+import {
+  Copy,
+  Crosshair,
+  FastForward,
+  MousePointer2,
+  PenTool,
+  TextCursor,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sendMetric } from "@/components/public/metric";
 import {
   duration,
-  pointerPoint,
   ready,
   roles,
   types,
   type Kind,
   type Task,
 } from "./registry";
+import { measureText, textPoint } from "./text-geometry";
 
 let played = false;
-const cursorPlaybackRate = 0.88;
 const scrollIdleMs = 120;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -30,16 +36,24 @@ const rolePreference: Kind[] = [
   "graphics",
   "duplicate",
 ];
-const toolGlyph: Record<Kind, string> = {
-  structure: "⊞",
-  container: "+",
-  text: "Ⅰ",
-  interface: "↖",
-  line: "◇",
-  media: "⌗",
-  graphics: "⊹",
-  duplicate: "⧉",
+const toolFor: Record<Kind, string> = {
+  structure: "pen",
+  container: "crosshair",
+  text: "text",
+  interface: "crosshair",
+  line: "pen",
+  media: "crosshair",
+  graphics: "crosshair",
+  duplicate: "copy",
 };
+
+function smooth(progress: number) {
+  return progress * progress * (3 - 2 * progress);
+}
+
+function targetPoint(rect: DOMRect, height: number, top: number) {
+  return { x: rect.left, y: clamp(rect.top, top, height) };
+}
 
 export function Swarm({ analytics }: { analytics?: boolean }) {
   const layerRef = useRef<HTMLDivElement>(null);
@@ -63,12 +77,14 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
     let scrollY = scrollInitial;
     let speed = 0;
     let dirty = true;
+    let textLayoutChanged = false;
     let lastScrollAt = -Infinity;
     let introComplete = scrollInitial >= 140;
     let stopped = false;
     let initialized = false;
     const tasks = new Map<string, Task>();
     const header = document.querySelector<HTMLElement>(".site-header");
+    const boxes = layer.querySelectorAll<HTMLElement>(".swarm-box");
     const agents = [...layer.querySelectorAll<HTMLElement>(".swarm-cursor")]
       .slice(0, matchMedia("(max-width: 700px)").matches ? 4 : 10)
       .map((element, index) => ({
@@ -76,10 +92,13 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
         index,
         x: 0,
         y: 0,
-        vx: 0,
-        vy: 0,
+        fromX: 0,
+        fromY: 0,
+        elapsed: 0,
+        travel: 0,
+        text: [] as ReturnType<typeof measureText>,
         task: undefined as Task | undefined,
-        box: layer.querySelectorAll<HTMLElement>(".swarm-box")[index],
+        box: boxes[index],
       }));
     const mark = document
       .querySelector<HTMLElement>(".wordmark")
@@ -89,6 +108,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
     const clearMask = (task: Task) => {
       delete task.element.dataset.swarmBuild;
       task.element.style.removeProperty("--build");
+      task.element.style.removeProperty("--swarm-text-mask");
     };
     const reveal = (task: Task) => {
       clearMask(task);
@@ -116,6 +136,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
 
     const resize = new ResizeObserver(() => {
       dirty = true;
+      textLayoutChanged = true;
     });
 
     const register = () => {
@@ -146,7 +167,6 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             .map((dep) => dep.trim())
             .filter(Boolean),
           duration: duration[kind],
-          progress: 0,
           state: "queued",
         };
         if (old?.state === "done" || (section === "intro" && introComplete))
@@ -306,9 +326,8 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             Math.max(0, t.geometry!.top) - t.priority * 70;
           return score(a) - score(b);
         });
-        const cursorDt = dt * cursorPlaybackRate;
-        const introElapsed = (now - started) * cursorPlaybackRate;
-        const introPhase = clamp(introElapsed / 600, 0, 1);
+        const introElapsed = now - started;
+        const introPhase = clamp(introElapsed / 420, 0, 1);
         const gathering = !introComplete && introPhase < 1;
         if (!gathering) {
           const idle = agents.filter((agent) => !agent.task);
@@ -322,99 +341,144 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             task.agent = agent.index;
             task.state = "running";
             agent.element.dataset.target = task.id;
-            if (introComplete) agent.element.hidden = true;
+            const rect = task.geometry!;
+            const anchor = targetPoint(rect, height, viewportTop);
+            // Start nearby on scroll so a cursor enters with the element it is building.
+            agent.fromX = introComplete
+              ? Math.min(rect.width * 0.13, 48)
+              : agent.x - anchor.x;
+            agent.fromY = introComplete
+              ? Math.min(Math.max(0, rect.bottom - anchor.y) * 0.15, 28)
+              : agent.y - anchor.y;
+            agent.elapsed = 0;
+            agent.travel = clamp(
+              Math.hypot(agent.fromX, agent.fromY) * 0.47,
+              78,
+              340,
+            );
+            agent.text =
+              task.kind === "text" ? measureText(task.element, rect) : [];
           }
         }
         for (const agent of agents) {
-          const { element, box, index } = agent;
-          const task = agent.task;
-          let x: number,
-            y: number,
-            opacity = 1;
-          if (task?.geometry) {
-            const rect = task.geometry;
-            task.progress = Math.min(
-              1,
-              task.progress +
-                (cursorDt * (1 + Math.min(speed, 4) * 0.44)) / task.duration,
-            );
-            const eased = task.progress * (2 - task.progress);
-            const top = Math.max(viewportTop, rect.top);
-            const drawRect = DOMRect.fromRect({
-              x: rect.left,
-              y: top,
-              width: rect.width,
-              height: Math.min(height, rect.bottom) - top,
-            });
-            const point = pointerPoint(task.kind, eased, drawRect);
-            x = point.x;
-            y = point.y;
-            if (task.element.hasAttribute("data-swarm-build")) {
-              task.element.dataset.swarmBuild = task.kind;
-              task.element.style.setProperty("--build", `${100 * eased}%`);
-            }
-            element.dataset.glyph = toolGlyph[task.kind];
-            box.hidden = task.progress >= 1;
-            if (!box.hidden) {
-              box.dataset.kind = task.kind;
-              const drawHeight =
-                task.kind === "line" || task.kind === "structure"
-                  ? 1
-                  : Math.max(
-                      1,
-                      drawRect.height * (task.kind === "text" ? 1 : eased),
-                    );
-              box.style.transform = `translate3d(${rect.left}px,${top}px,0)`;
-              box.style.width = `${Math.max(8, Math.min(rect.width, width - rect.left) * eased)}px`;
-              box.style.height = `${drawHeight}px`;
-              box.dataset.measure = `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
-            }
-            if (task.progress >= 1) {
-              reveal(task);
-              continue;
-            }
-          } else if (gathering) {
+          const { element, box, index, task } = agent;
+          if (!task?.geometry) {
             box.hidden = true;
+            element.hidden = !gathering;
+            if (!gathering) continue;
+
             const angle =
-              (index * Math.PI * 2) / agents.length + introElapsed / 1100;
-            const spread = 9 + 48 * introPhase;
-            x = origin.x + Math.cos(angle) * spread;
-            y = origin.y + Math.sin(angle) * spread * 0.68;
-            opacity = clamp((now - started) / 220, 0, 1);
-            element.dataset.glyph = "↖";
-          } else {
-            element.hidden = true;
-            box.hidden = true;
+              (index * Math.PI * 2) / agents.length + introPhase * 2.1;
+            const spread = 9 + 37 * smooth(introPhase);
+            agent.x = Math.max(2, origin.x + Math.cos(angle) * spread);
+            agent.y = Math.max(2, origin.y + Math.sin(angle) * spread * 0.65);
+            element.dataset.tool = "pointer";
+            element.dataset.phase = "gather";
+            element.style.transform = `translate3d(${agent.x}px,${agent.y}px,0)`;
+            element.style.opacity = String(clamp(introElapsed / 140, 0, 1));
             continue;
           }
-          if (introComplete) {
-            if (element.hidden) {
-              agent.x = x;
-              agent.y = y;
-              agent.vx = agent.vy = 0;
-            } else {
-              agent.y -= delta;
+
+          const rect = task.geometry;
+          const anchor = targetPoint(rect, height, viewportTop);
+          const visibleHeight = Math.max(
+            0,
+            Math.min(height, rect.bottom) - anchor.y,
+          );
+          const visibleWidth = Math.max(
+            0,
+            Math.min(width - rect.left, rect.width),
+          );
+          const isLine = task.kind === "line" || task.kind === "structure";
+          const isText = task.kind === "text";
+          const isMedia = task.kind === "media" || task.kind === "graphics";
+          const cursorTime = dt * (1 + Math.min(speed, 2.5) * 0.22);
+          agent.elapsed += cursorTime;
+          const travel = clamp(agent.elapsed / agent.travel, 0, 1);
+          const work = Math.max(0, agent.elapsed - agent.travel);
+          if (isText && textLayoutChanged)
+            agent.text = measureText(task.element, rect);
+          const workDuration = isText
+            ? clamp(220 + agent.text.length * 6, 345, task.duration)
+            : task.duration;
+          const progress = clamp(work / workDuration, 0, 1);
+          const sizing = isText || isMedia;
+          const dragging = smooth(
+            sizing ? Math.min(1, progress / 0.25) : progress,
+          );
+          const typing = isText && progress >= 0.37;
+          const revealProgress = isText
+            ? clamp((progress - 0.37) / 0.63, 0, 1)
+            : isMedia
+              ? smooth(clamp((progress - 0.25) / 0.75, 0, 1))
+              : dragging;
+          let x = anchor.x;
+          let y = anchor.y;
+          const drawWidth = visibleWidth * dragging;
+          const drawHeight = isLine
+            ? 1
+            : visibleHeight * (isMedia ? revealProgress : dragging);
+          if (travel < 1) {
+            const remainingTravel = 1 - smooth(travel);
+            x += agent.fromX * remainingTravel;
+            y += agent.fromY * remainingTravel;
+          } else {
+            x += drawWidth;
+            y += isLine ? 0 : drawHeight;
+            const caret =
+              isText && progress >= 0.25
+                ? textPoint(agent.text, revealProgress, rect)
+                : undefined;
+            if (caret) {
+              const placeCaret = smooth(clamp((progress - 0.25) / 0.12, 0, 1));
+              x += (caret.x - x) * placeCaret;
+              y += (caret.y - y) * placeCaret;
+            }
+            if (task.element.hasAttribute("data-swarm-build")) {
+              task.element.dataset.swarmBuild = task.kind;
+              task.element.style.setProperty(
+                "--build",
+                `${100 * revealProgress}%`,
+              );
+              if (typing && caret)
+                task.element.style.setProperty("--swarm-text-mask", caret.mask);
             }
           }
-          element.hidden = false;
-          const spring = Math.min(cursorDt / 16, 2);
-          agent.vx =
-            (agent.vx + (x - agent.x) * 0.075 * spring) * Math.pow(0.7, spring);
-          agent.vy =
-            (agent.vy + (y - agent.y) * 0.075 * spring) * Math.pow(0.7, spring);
-          agent.x += agent.vx * spring;
-          agent.y += agent.vy * spring;
-          if (introComplete && task?.geometry) {
-            agent.x = clamp(agent.x, task.geometry.left, task.geometry.right);
-            agent.y = clamp(
-              agent.y,
-              Math.max(task.geometry.top, viewportTop),
-              Math.min(task.geometry.bottom, height),
-            );
+
+          if (progress >= 1) {
+            reveal(task);
+            continue;
           }
-          element.style.transform = `translate3d(${agent.x}px,${agent.y}px,0)`;
-          element.style.opacity = String(opacity);
+
+          if (introComplete) {
+            x = clamp(x, rect.left, rect.right);
+            y = clamp(y, anchor.y, Math.min(height, rect.bottom));
+          }
+          agent.x = x;
+          agent.y = y;
+          element.hidden = false;
+          element.dataset.phase =
+            travel < 1 ? "travel" : typing ? "type" : "draw";
+          element.dataset.tool =
+            travel < 1
+              ? "pointer"
+              : isText && !typing
+                ? "crosshair"
+                : toolFor[task.kind];
+          element.style.transform = `translate3d(${x}px,${y}px,0)`;
+          element.style.opacity = String(clamp(agent.elapsed / 60, 0, 1));
+          box.hidden = travel < 1 || typing || drawWidth < 1;
+          if (!box.hidden) {
+            box.dataset.kind = task.kind;
+            box.style.transform = `translate3d(${anchor.x}px,${anchor.y}px,0)`;
+            box.style.width = `${drawWidth}px`;
+            box.style.height = `${Math.max(1, drawHeight)}px`;
+            box.dataset.measure = isLine
+              ? `${Math.round(drawWidth)} px`
+              : `${Math.round(drawWidth)} × ${Math.round(drawHeight)}`;
+          }
         }
+        textLayoutChanged = false;
         let remaining = 0;
         let introPending = false;
         for (const task of tasks.values()) {
@@ -463,7 +527,14 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
         ))}
         {roles.map((role) => (
           <div className="swarm-cursor" key={role} hidden>
-            <span>{role}</span>
+            <MousePointer2
+              className="swarm-icon swarm-icon-pointer"
+              size={15}
+            />
+            <Crosshair className="swarm-icon swarm-icon-crosshair" size={15} />
+            <TextCursor className="swarm-icon swarm-icon-text" size={15} />
+            <PenTool className="swarm-icon swarm-icon-pen" size={15} />
+            <Copy className="swarm-icon swarm-icon-copy" size={15} />
           </div>
         ))}
       </div>
