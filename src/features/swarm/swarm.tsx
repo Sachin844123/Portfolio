@@ -21,6 +21,7 @@ import {
 import { measureText, textPoint } from "./text-geometry";
 
 let played = false;
+const swarmPlaybackRate = 0.85;
 const scrollIdleMs = 120;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -326,7 +327,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             Math.max(0, t.geometry!.top) - t.priority * 70;
           return score(a) - score(b);
         });
-        const introElapsed = now - started;
+        const introElapsed = (now - started) * swarmPlaybackRate;
         const introPhase = clamp(introElapsed / 420, 0, 1);
         const gathering = !introComplete && introPhase < 1;
         if (!gathering) {
@@ -392,7 +393,8 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           const isLine = task.kind === "line" || task.kind === "structure";
           const isText = task.kind === "text";
           const isMedia = task.kind === "media" || task.kind === "graphics";
-          const cursorTime = dt * (1 + Math.min(speed, 2.5) * 0.22);
+          const cursorTime =
+            dt * swarmPlaybackRate * (1 + Math.min(speed, 2.5) * 0.22);
           agent.elapsed += cursorTime;
           const travel = clamp(agent.elapsed / agent.travel, 0, 1);
           const work = Math.max(0, agent.elapsed - agent.travel);
