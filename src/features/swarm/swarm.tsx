@@ -80,7 +80,9 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
     let dirty = true;
     let textLayoutChanged = false;
     let lastScrollAt = -Infinity;
-    let introComplete = scrollInitial >= 140;
+    let scrollDriven = scrollInitial >= 140;
+    let finishingFooter = false;
+    let exitAnimation: Animation | undefined;
     let stopped = false;
     let initialized = false;
     const tasks = new Map<string, Task>();
@@ -97,6 +99,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
         fromY: 0,
         elapsed: 0,
         travel: 0,
+        atEnd: false,
         text: [] as ReturnType<typeof measureText>,
         task: undefined as Task | undefined,
         box: boxes[index],
@@ -127,17 +130,17 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
       decoration.hidden = true;
       // Once shown for reading, a target must never be clipped again on resume.
       for (const task of tasks.values()) {
-        if (
-          task.state === "running" ||
-          task.element.hasAttribute("data-swarm-build")
-        )
-          reveal(task);
+        if (task.element.hasAttribute("data-swarm-build")) {
+          clearMask(task);
+          task.maskReleased = true;
+        }
       }
     };
 
     const resize = new ResizeObserver(() => {
       dirty = true;
       textLayoutChanged = true;
+      wake();
     });
 
     const register = () => {
@@ -170,7 +173,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           duration: duration[kind],
           state: "queued",
         };
-        if (old?.state === "done" || (section === "intro" && introComplete))
+        if (old?.state === "done" || (section === "intro" && scrollDriven))
           task.state = "done";
         tasks.set(id, task);
         resize.observe(element);
@@ -203,8 +206,10 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
                 node.querySelector("[data-swarm-id]")),
           ),
         )
-      )
+      ) {
         register();
+        wake();
+      }
     });
 
     const onPreference = () => {
@@ -217,11 +222,14 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
       )
         stop(true);
     };
-    const onScroll = () => {
-      if (frame || stopped || window.scrollY === scrollY) return;
+    function wake() {
+      if (frame || stopped || exitAnimation) return;
       previous = performance.now();
       speed = 0;
       frame = requestAnimationFrame(tick);
+    }
+    const onScroll = () => {
+      if (window.scrollY !== scrollY) wake();
     };
     function stop(skip: boolean, silent = false) {
       if (stopped) return;
@@ -235,11 +243,23 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
       document.removeEventListener("focusin", keyboardFocus);
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
+      exitAnimation?.cancel();
       stopRef.current = null;
       if (!silent) {
         setFinished(true);
         if (analytics) sendMetric(skip ? "swarm-skip" : "swarm-complete");
       } else if (layer) layer.hidden = true;
+    }
+
+    function complete() {
+      if (progressRef.current) progressRef.current.textContent = "100%";
+      if (!layer?.animate) return stop(false);
+      exitAnimation = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 180,
+        easing: "ease-in",
+        fill: "forwards",
+      });
+      exitAnimation.onfinish = () => stop(false);
     }
 
     const tick = (now: number) => {
@@ -253,49 +273,62 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
         const height = window.innerHeight,
           width = window.innerWidth;
         const scrollEnd = document.documentElement.scrollHeight - height;
-        if (currentY > 0 && currentY >= scrollEnd - 2) {
-          stop(false);
-          return;
-        }
-        if (!introComplete && currentY >= 140) {
-          for (const task of tasks.values())
-            if (task.section === "intro") reveal(task);
-          introComplete = true;
-        }
+        scrollDriven ||= currentY >= 140;
         const delta = currentY - scrollY;
         const velocity = Math.abs(delta) / Math.max(dt, 1);
         speed += (velocity - speed) * 0.16;
         dirty ||= currentY !== scrollY;
         scrollY = currentY;
-        if (introComplete && !scrolling) {
-          pause();
-          return;
-        }
-        decoration.hidden = false;
-        const viewportTop = introComplete
+        const viewportTop = scrollDriven
           ? (header?.getBoundingClientRect().bottom ?? 0)
           : 0;
-        decoration.style.clipPath = `inset(${viewportTop}px 0 0)`;
         if (dirty) {
           for (const task of tasks.values())
             if (task.state !== "done")
               task.geometry = task.element.getBoundingClientRect();
           dirty = false;
         }
+        const footer = tasks.get("footer")?.geometry;
+        const footerVisible =
+          footer &&
+          footer.height > 0 &&
+          footer.top >= viewportTop &&
+          footer.top < height;
+        if (
+          !finishingFooter &&
+          currentY > 0 &&
+          (currentY >= scrollEnd - 2 ||
+            (footerVisible &&
+              footer.top <= height - Math.min(24, footer.height)))
+        ) {
+          finishingFooter = true;
+          for (const task of tasks.values())
+            if (task.id !== "footer" && task.state !== "done") reveal(task);
+        }
+        if (finishingFooter && !footerVisible) {
+          complete();
+          return;
+        }
+        if (scrollDriven && !scrolling && !finishingFooter) {
+          pause();
+          return;
+        }
+        decoration.hidden = false;
+        decoration.style.clipPath = `inset(${viewportTop}px 0 0)`;
         const available: Task[] = [];
         for (const task of tasks.values()) {
           if (task.state === "done") continue;
-          if (!introComplete && task.section !== "intro") continue;
+          if (task.id === "footer" && !finishingFooter) continue;
+          if (!scrollDriven && task.section !== "intro") continue;
           const rect = task.geometry;
           if (!rect) continue;
           if (
             !rect.width ||
             !rect.height ||
             rect.bottom <= viewportTop ||
-            (introComplete &&
+            (scrollDriven &&
               task.kind === "structure" &&
-              rect.top < viewportTop) ||
-            (speed > 2.8 && rect.top < height && task.section === "intro")
+              rect.top < viewportTop)
           ) {
             reveal(task);
             continue;
@@ -308,8 +341,9 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           // Arm a reveal as the target enters from below. Already visible
           // content (including an anchor landing) only gets the drawing guide.
           if (
-            introComplete &&
+            scrollDriven &&
             task.state === "queued" &&
+            !task.maskReleased &&
             delta > 0 &&
             delta < height / 2 &&
             rect.top >= height - delta - 2 &&
@@ -329,7 +363,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
         });
         const introElapsed = (now - started) * swarmPlaybackRate;
         const introPhase = clamp(introElapsed / 420, 0, 1);
-        const gathering = !introComplete && introPhase < 1;
+        const gathering = !scrollDriven && introPhase < 1;
         if (!gathering) {
           const idle = agents.filter((agent) => !agent.task);
           for (const task of available) {
@@ -345,13 +379,14 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             const rect = task.geometry!;
             const anchor = targetPoint(rect, height, viewportTop);
             // Start nearby on scroll so a cursor enters with the element it is building.
-            agent.fromX = introComplete
+            agent.fromX = scrollDriven
               ? Math.min(rect.width * 0.13, 48)
               : agent.x - anchor.x;
-            agent.fromY = introComplete
+            agent.fromY = scrollDriven
               ? Math.min(Math.max(0, rect.bottom - anchor.y) * 0.15, 28)
               : agent.y - anchor.y;
             agent.elapsed = 0;
+            agent.atEnd = false;
             agent.travel = clamp(
               Math.hypot(agent.fromX, agent.fromY) * 0.47,
               78,
@@ -381,6 +416,15 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           }
 
           const rect = task.geometry;
+          // Keep the last endpoint on screen for a paint before retiring its cursor.
+          if (agent.atEnd) {
+            if (finishingFooter && task.id === "footer") {
+              complete();
+              return;
+            }
+            reveal(task);
+            continue;
+          }
           const anchor = targetPoint(rect, height, viewportTop);
           const visibleHeight = Math.max(
             0,
@@ -447,12 +491,9 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             }
           }
 
-          if (progress >= 1) {
-            reveal(task);
-            continue;
-          }
+          agent.atEnd = progress >= 1;
 
-          if (introComplete) {
+          if (scrollDriven) {
             x = clamp(x, rect.left, rect.right);
             y = clamp(y, anchor.y, Math.min(height, rect.bottom));
           }
@@ -488,11 +529,11 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           remaining++;
           introPending ||= task.section === "intro";
         }
-        introComplete = !introPending;
+        scrollDriven ||= !introPending;
         if (progressRef.current)
           progressRef.current.textContent = `${Math.round(100 * (1 - remaining / Math.max(1, tasks.size)))}%`;
-        if (!remaining || (introComplete && scrollEnd <= 2)) stop(false);
-        else if (introComplete && !scrolling) pause();
+        if (!remaining || (scrollDriven && scrollEnd <= 2)) complete();
+        else if (scrollDriven && !scrolling && !finishingFooter) pause();
         else frame = requestAnimationFrame(tick);
       } catch {
         stop(false, true);

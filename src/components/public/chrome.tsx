@@ -39,12 +39,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
         resume={Boolean(data.resume[0]?.pdfUrl)}
       />
       <PageCrossfade>{children}</PageCrossfade>
-      <footer
-        className="site-footer"
-        data-swarm-id="footer"
-        data-swarm-section="footer"
-        data-swarm-type="structure"
-      >
+      <footer className="site-footer">
         <div className="shell footer-grid">
           <div>
             <Link href="/" className="wordmark">
@@ -88,7 +83,12 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
             )}
           </nav>
         </div>
-        <div className="shell footer-bottom">
+        <div
+          className="shell footer-bottom"
+          data-swarm-id="footer"
+          data-swarm-section="footer"
+          data-swarm-type="line"
+        >
           <small>
             © {new Date().getFullYear()} {name}
           </small>

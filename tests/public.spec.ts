@@ -136,6 +136,42 @@ test("swarm sizes the cursor and follows the active text edge", async ({
   expect(samples.firstLineBleed).toBe(false);
 });
 
+test("swarm keeps typing a visible headline when the visitor starts scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    let progressAtScroll: number | undefined;
+    const observer = new MutationObserver(() => {
+      const heading = document.getElementById("hero-title");
+      const cursor = document.querySelector(
+        '.swarm-cursor[data-target="hero-title"][data-phase="type"]:not([hidden])',
+      );
+      if (!heading || !cursor) return;
+      const progress = parseFloat(heading.style.getPropertyValue("--build"));
+      if (progressAtScroll === undefined) {
+        progressAtScroll = progress;
+        window.scrollTo({ top: 145, behavior: "instant" });
+      } else if (window.scrollY >= 140 && progress > progressAtScroll) {
+        document.documentElement.dataset.headlineContinued = "true";
+        observer.disconnect();
+      }
+    });
+    observer.observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-headline-continued",
+    "true",
+    { timeout: 7000 },
+  );
+});
+
 test("swarm builds lower sections only during scrolling and pauses with readable content", async ({
   page,
 }) => {
@@ -196,6 +232,90 @@ test("swarm builds lower sections only during scrolling and pauses with readable
   await expect(swarm).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(swarm).toHaveCount(0);
+});
+
+test("swarm resumes an unfinished stroke after a short wheel gesture", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Skip animation" }),
+  ).toBeVisible();
+  const strokes = await page.evaluate(async () => {
+    const about = document.querySelector<HTMLElement>("#about")!;
+    const decoration =
+      document.querySelector<HTMLElement>(".swarm-decoration")!;
+    async function scrollAndSample(top: number) {
+      const positions: number[] = [];
+      window.scrollTo({ top, behavior: "instant" });
+      const start = performance.now();
+      do {
+        await new Promise(requestAnimationFrame);
+        const cursor = decoration.querySelector<HTMLElement>(
+          '.swarm-cursor[data-target="about"][data-phase="draw"]',
+        );
+        if (!decoration.hidden && cursor && !cursor.hidden)
+          positions.push(cursor.getBoundingClientRect().left);
+      } while (performance.now() - start < 450);
+      return positions;
+    }
+    const top = window.scrollY + about.getBoundingClientRect().top - 180;
+    const first = await scrollAndSample(top);
+    const readable =
+      decoration.hidden && !document.querySelector("[data-swarm-build]");
+    const second = await scrollAndSample(top + 12);
+    return { first, second, readable };
+  });
+  expect(strokes.readable).toBe(true);
+  expect(strokes.first.length).toBeGreaterThan(0);
+  expect(Math.max(...strokes.second)).toBeGreaterThan(
+    Math.max(...strokes.first),
+  );
+});
+
+test("swarm paints the final footer stroke and 100% before removing the overlay", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const layer = page.getByTestId("swarm");
+  await expect(layer).toBeVisible();
+  const finish = await page.evaluate(async () => {
+    const footer = document.querySelector<HTMLElement>(".footer-bottom")!;
+    let reachedEdge = false;
+    let sawComplete = false;
+    // A short wheel gesture lands with the last footer row in view.
+    window.scrollTo({
+      top: document.documentElement.scrollHeight - innerHeight - 12,
+      behavior: "instant",
+    });
+    const deadline = performance.now() + 2500;
+    while (
+      document.querySelector(".swarm-layer") &&
+      performance.now() < deadline
+    ) {
+      await new Promise(requestAnimationFrame);
+      const cursor = document.querySelector<HTMLElement>(
+        '.swarm-cursor[data-target="footer"]:not([hidden])',
+      );
+      if (cursor?.getClientRects().length) {
+        const tip = cursor.getBoundingClientRect();
+        const line = footer.getBoundingClientRect();
+        reachedEdge ||=
+          Math.abs(tip.left - line.right) < 1 &&
+          Math.abs(tip.top - line.top) < 1;
+      }
+      sawComplete ||=
+        document.querySelector(".swarm-control span")?.textContent === "100%";
+    }
+    return { reachedEdge, sawComplete };
+  });
+  expect(finish).toEqual({ reachedEdge: true, sawComplete: true });
+  await expect(layer).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(layer).toHaveCount(0);
 });
 
 for (const width of [1280, 390]) {
