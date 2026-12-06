@@ -36,6 +36,8 @@ const long = new Set([
   "problem",
   "solution",
   "architecture",
+  "contribution",
+  "solveSummary",
   "content",
   "metaDescription",
 ]);

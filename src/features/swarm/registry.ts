@@ -30,7 +30,6 @@ export type Task = {
   priority: number;
   duration: number;
   geometry?: DOMRect;
-  maskReleased?: boolean;
   agent?: number;
   state: "queued" | "running" | "done";
 };

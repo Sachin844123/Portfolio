@@ -20,6 +20,8 @@ export function Button({
   className,
   variant,
   size,
+  // Autofill extensions can annotate native buttons before React hydrates them.
+  suppressHydrationWarning = !asChild,
   ...props
 }: ComponentProps<"button"> &
   VariantProps<typeof variants> & { asChild?: boolean }) {
@@ -28,6 +30,7 @@ export function Button({
     <Component
       data-slot="button"
       className={cn(variants({ variant, size, className }))}
+      suppressHydrationWarning={suppressHydrationWarning}
       {...props}
     />
   );

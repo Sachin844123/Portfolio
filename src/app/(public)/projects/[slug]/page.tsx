@@ -57,6 +57,8 @@ export default async function ProjectDetail({ params }: Props) {
     ["Lessons learned", record.lessonsLearned],
   ] as const;
   const image = record.coverImageUrl ?? record.thumbnailUrl;
+  const demoImage = "/images/projects/attack-chain.webp";
+  const hasDemo = slug === "attack-chain-autopsy-engine";
   return (
     <main id="main" className="shell detail-page">
       <script
@@ -85,7 +87,74 @@ export default async function ProjectDetail({ params }: Props) {
           ]}
         />
       </PageHero>
-      {image && (
+      {hasDemo && (
+        <section className="case-proof" aria-labelledby="case-proof-title">
+          <span className="metadata">Project evidence / Simulated data</span>
+          <h2 id="case-proof-title">What the reconstruction shows</h2>
+          {record.contribution && (
+            <p>
+              <strong>My contribution:</strong> {record.contribution}
+            </p>
+          )}
+          <figure>
+            <div className="case-proof-image">
+              <Image
+                width={1320}
+                height={835}
+                unoptimized
+                className="detail-image"
+                src={demoImage}
+                alt="Attack graph view with a timeline filter, event nodes, and a path summary"
+              />
+              <span
+                className="case-proof-marker marker-filter"
+                aria-hidden="true"
+              >
+                1
+              </span>
+              <span
+                className="case-proof-marker marker-graph"
+                aria-hidden="true"
+              >
+                2
+              </span>
+              <span
+                className="case-proof-marker marker-summary"
+                aria-hidden="true"
+              >
+                3
+              </span>
+            </div>
+            <figcaption>
+              <p>
+                Screenshot from a simulated demo scenario inspired by AIIMS
+                Delhi 2022, not original incident telemetry.
+              </p>
+              <ol>
+                <li>
+                  <strong>Timeline filter:</strong> Select a point in the replay
+                  to narrow the view.
+                </li>
+                <li>
+                  <strong>Event graph:</strong> See the main sequence and
+                  branches in one view.
+                </li>
+                <li>
+                  <strong>Path summary:</strong> Review the demo’s path and node
+                  counts at a glance.
+                </li>
+              </ol>
+            </figcaption>
+          </figure>
+        </section>
+      )}
+      {!hasDemo && record.contribution && (
+        <section className="case-proof">
+          <h2>My contribution</h2>
+          <p>{record.contribution}</p>
+        </section>
+      )}
+      {image && (!hasDemo || image !== demoImage) && (
         <Image
           width={900}
           height={520}

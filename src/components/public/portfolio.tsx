@@ -136,7 +136,13 @@ export function Hero({
             data-swarm-type="text"
             data-swarm-dependency="hero-title"
           >
-            <p className="hero-role">{profile?.headline}</p>
+            <p className="hero-role">
+              {profile?.headline ===
+              "Cybersecurity Practitioner / Offensive Security / CTF Player"
+                ? "B.Sc. IT student focused on web application security and offensive security."
+                : (profile?.headline ??
+                  "B.Sc. IT student focused on web application security and offensive security.")}
+            </p>
             <p>{profile?.summary}</p>
           </div>
           <div
@@ -317,6 +323,19 @@ export function ProjectCard({
   );
 }
 
+function recordTarget(
+  section: string,
+  id: string,
+  part: "meta" | "body" | "actions",
+) {
+  return {
+    "data-swarm-id": `${section}-${id}-${part}`,
+    "data-swarm-section": section,
+    "data-swarm-type": part === "actions" ? "interface" : "text",
+    "data-swarm-dependency": section,
+  };
+}
+
 export function RecordRows({
   records,
   section,
@@ -327,25 +346,21 @@ export function RecordRows({
   return (
     <div className="record-list">
       {records.map((r) => (
-        <article
-          className="record-row"
-          key={r.id}
-          data-swarm-id={`${section}-${r.id}`}
-          data-swarm-section={section}
-          data-swarm-type="line"
-          data-swarm-dependency={section}
-        >
-          <div className="metadata">
+        <article className="record-row" key={r.id}>
+          <div className="metadata" {...recordTarget(section, r.id, "meta")}>
             {r.dateLabel ?? r.year ?? r.category}
             {r.location && <small>{r.location}</small>}
           </div>
-          <div>
+          <div {...recordTarget(section, r.id, "body")}>
             <h3>{r.title}</h3>
             {r.issuer && <span className="record-issuer">{r.issuer}</span>}
             {r.description && <p>{r.description}</p>}
             <Tags values={r.skills} />
           </div>
-          <div className="record-actions">
+          <div
+            className="record-actions"
+            {...recordTarget(section, r.id, "actions")}
+          >
             {r.achievement && (
               <span className="status-tag">{r.achievement}</span>
             )}
@@ -497,19 +512,16 @@ export function HomeSections({
       <Section id="experience" title="Experience">
         <ol className="experience-timeline">
           {data.experience.map((record) => (
-            <li
-              key={record.id}
-              data-swarm-id={`experience-${record.id}`}
-              data-swarm-section="experience"
-              data-swarm-type="line"
-              data-swarm-dependency="experience"
-            >
-              <p className="metadata">
+            <li key={record.id}>
+              <p
+                className="metadata"
+                {...recordTarget("experience", record.id, "meta")}
+              >
                 {[record.dateLabel ?? record.year, record.location]
                   .filter(Boolean)
                   .join(" / ")}
               </p>
-              <div>
+              <div {...recordTarget("experience", record.id, "body")}>
                 {record.issuer && (
                   <div className="timeline-company">
                     {record.issuer === "Unified Mentor" && (
@@ -535,7 +547,10 @@ export function HomeSections({
                 )}
               </div>
               {(record.imageUrl || record.pdfUrl) && (
-                <div className="record-actions">
+                <div
+                  className="record-actions"
+                  {...recordTarget("experience", record.id, "actions")}
+                >
                   <CertificateGallery
                     records={[record]}
                     analytics={settings?.analyticsEnabled}
@@ -552,21 +567,17 @@ export function HomeSections({
       <Section id="credentials" title="Professional credentials">
         <div className="record-list">
           {data.credentials.map((r) => (
-            <article
-              key={r.id}
-              className="record-row"
-              data-swarm-id={`credential-${r.id}`}
-              data-swarm-section="credentials"
-              data-swarm-type="line"
-              data-swarm-dependency="credentials"
-            >
-              <div className="metadata">
+            <article key={r.id} className="record-row">
+              <div
+                className="metadata"
+                {...recordTarget("credentials", r.id, "meta")}
+              >
                 {r.issuer}
                 {(r.issueDate || r.year) && (
                   <small>{r.issueDate ?? r.year}</small>
                 )}
               </div>
-              <div>
+              <div {...recordTarget("credentials", r.id, "body")}>
                 <h3>{r.title}</h3>
                 {r.description && <p>{r.description}</p>}
                 {(r.credentialType || r.completionStatus) && (
@@ -580,7 +591,10 @@ export function HomeSections({
                   </div>
                 )}
               </div>
-              <div className="record-actions">
+              <div
+                className="record-actions"
+                {...recordTarget("credentials", r.id, "actions")}
+              >
                 {(r.imageUrl || r.pdfUrl) && (
                   <CertificateGallery
                     records={[r]}
@@ -651,7 +665,11 @@ export function HomeSections({
     ),
   };
   const order = [
-    ...new Set([...(settings?.sectionOrder ?? []), ...Object.keys(panels)]),
+    ...new Set([
+      ...(settings?.sectionOrder ?? []),
+      "projects",
+      ...Object.keys(panels),
+    ]),
   ];
   const hidden = new Set(settings?.hiddenSections ?? []);
   return (

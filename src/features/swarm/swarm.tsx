@@ -128,12 +128,16 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
     };
     const pause = () => {
       decoration.hidden = true;
-      // Once shown for reading, a target must never be clipped again on resume.
+      // Release visible copy for reading. Only unfinished decorative strokes resume.
       for (const task of tasks.values()) {
-        if (task.element.hasAttribute("data-swarm-build")) {
-          clearMask(task);
-          task.maskReleased = true;
-        }
+        const rect = task.geometry;
+        if (
+          rect &&
+          rect.top < window.innerHeight &&
+          rect.bottom > 0 &&
+          task.element.hasAttribute("data-swarm-build")
+        )
+          reveal(task);
       }
     };
 
@@ -177,15 +181,19 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           task.state = "done";
         tasks.set(id, task);
         resize.observe(element);
-        if (
-          !initialized &&
-          section === "intro" &&
-          scrollInitial < 140 &&
-          kind !== "structure" &&
-          kind !== "line"
-        ) {
-          element.dataset.swarmBuild = "waiting";
-          element.style.setProperty("--build", "0%");
+        if (task.state !== "done" && kind !== "structure" && kind !== "line") {
+          const rect = element.getBoundingClientRect();
+          // Prepare upcoming content before a scroll can paint it, including anchor jumps.
+          if (
+            (!initialized && section === "intro" && scrollInitial < 140) ||
+            rect.top >= window.innerHeight
+          ) {
+            element.dataset.swarmBuild = "waiting";
+            element.style.setProperty("--build", "0%");
+          } else {
+            // Already readable on a restored page or after a content update.
+            task.state = "done";
+          }
         }
       }
       for (const [id, task] of tasks)
@@ -338,21 +346,14 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
               reveal(task);
             continue;
           }
-          // Arm a reveal as the target enters from below. Already visible
-          // content (including an anchor landing) only gets the drawing guide.
+          // Wait for a line of text to enter the reading area before dispatching a typist.
           if (
             scrollDriven &&
+            task.kind === "text" &&
             task.state === "queued" &&
-            !task.maskReleased &&
-            delta > 0 &&
-            delta < height / 2 &&
-            rect.top >= height - delta - 2 &&
-            task.kind !== "structure" &&
-            task.kind !== "line"
-          ) {
-            task.element.dataset.swarmBuild = "waiting";
-            task.element.style.setProperty("--build", "0%");
-          }
+            height - rect.top < Math.min(32, rect.height, height - viewportTop)
+          )
+            continue;
           if (task.state !== "queued" || !ready(task, tasks)) continue;
           available.push(task);
         }
@@ -439,9 +440,9 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           const isMedia = task.kind === "media" || task.kind === "graphics";
           const cursorTime =
             dt * swarmPlaybackRate * (1 + Math.min(speed, 2.5) * 0.22);
-          agent.elapsed += cursorTime;
-          const travel = clamp(agent.elapsed / agent.travel, 0, 1);
-          const work = Math.max(0, agent.elapsed - agent.travel);
+          const nextElapsed = agent.elapsed + cursorTime;
+          const travel = clamp(nextElapsed / agent.travel, 0, 1);
+          const work = Math.max(0, nextElapsed - agent.travel);
           if (isText && textLayoutChanged)
             agent.text = measureText(task.element, rect);
           const workDuration = isText
@@ -475,6 +476,12 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
               isText && progress >= 0.25
                 ? textPoint(agent.text, revealProgress, rect)
                 : undefined;
+            // Do not print lines below the fold while the cursor is pinned to its edge.
+            if (scrollDriven && typing && caret && caret.y > height) {
+              element.hidden = true;
+              box.hidden = true;
+              continue;
+            }
             if (caret) {
               const placeCaret = smooth(clamp((progress - 0.25) / 0.12, 0, 1));
               x += (caret.x - x) * placeCaret;
@@ -491,6 +498,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             }
           }
 
+          agent.elapsed = nextElapsed;
           agent.atEnd = progress >= 1;
 
           if (scrollDriven) {

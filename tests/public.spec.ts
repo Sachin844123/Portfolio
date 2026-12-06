@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("homepage theme, mobile navigation, project filters and résumé", async ({
   page,
@@ -172,6 +172,13 @@ test("swarm keeps typing a visible headline when the visitor starts scrolling", 
   );
 });
 
+function maskedContentInViewport() {
+  return [...document.querySelectorAll("[data-swarm-build]")].some((node) => {
+    const rect = node.getBoundingClientRect();
+    return rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+  });
+}
+
 test("swarm builds lower sections only during scrolling and pauses with readable content", async ({
   page,
 }) => {
@@ -183,7 +190,9 @@ test("swarm builds lower sections only during scrolling and pauses with readable
         changes.some(
           ({ target }) =>
             target instanceof HTMLElement &&
-            target.dataset.swarmSection !== "intro",
+            target.dataset.swarmSection !== "intro" &&
+            target.dataset.swarmBuild !== undefined &&
+            target.dataset.swarmBuild !== "waiting",
         )
       ) {
         document.documentElement.dataset.swarmBuiltContent = "true";
@@ -221,7 +230,7 @@ test("swarm builds lower sections only during scrolling and pauses with readable
   await expect(decoration).toBeVisible();
   await expect(html).toHaveAttribute("data-swarm-built-content", "true");
   await expect(decoration).toBeHidden();
-  await expect(page.locator("[data-swarm-build]")).toHaveCount(0);
+  expect(await page.evaluate(maskedContentInViewport)).toBe(false);
   await expect(
     swarm.getByRole("button", { name: "Skip animation" }),
   ).toBeVisible();
@@ -263,12 +272,12 @@ test("swarm resumes an unfinished stroke after a short wheel gesture", async ({
     }
     const top = window.scrollY + about.getBoundingClientRect().top - 180;
     const first = await scrollAndSample(top);
-    const readable =
-      decoration.hidden && !document.querySelector("[data-swarm-build]");
+    const paused = decoration.hidden;
     const second = await scrollAndSample(top + 12);
-    return { first, second, readable };
+    return { first, second, paused };
   });
-  expect(strokes.readable).toBe(true);
+  expect(strokes.paused).toBe(true);
+  expect(await page.evaluate(maskedContentInViewport)).toBe(false);
   expect(strokes.first.length).toBeGreaterThan(0);
   expect(Math.max(...strokes.second)).toBeGreaterThan(
     Math.max(...strokes.first),
@@ -317,6 +326,96 @@ test("swarm paints the final footer stroke and 100% before removing the overlay"
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(layer).toHaveCount(0);
 });
+
+for (const width of [1280, 390]) {
+  test(`record text waits for its swarm caret at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Skip animation" }),
+    ).toBeVisible();
+    for (const section of [
+      "experience",
+      "credentials",
+      "research",
+      "education",
+    ]) {
+      const title = page.locator(`#${section} h3`).first();
+      expect(
+        await title.evaluate((node) => {
+          const target = node.closest<HTMLElement>("[data-swarm-build]");
+          return (
+            target?.dataset.swarmBuild === "waiting" &&
+            getComputedStyle(target).clipPath !== "none"
+          );
+        }),
+        section,
+      ).toBe(true);
+    }
+
+    const result = await page
+      .locator("#experience h3")
+      .first()
+      .evaluate(async (title) => {
+        const body = title.closest<HTMLElement>("[data-swarm-id]")!;
+        const cursor = () =>
+          document.querySelector<HTMLElement>(
+            `.swarm-cursor[data-target="${CSS.escape(body.dataset.swarmId!)}"]:not([hidden])`,
+          );
+        const start = window.scrollY + title.getBoundingClientRect().top - 340;
+        let typedAtEdge = false;
+        let visibleBeforeTyping = false;
+        const deadline = performance.now() + 3000;
+        window.scrollTo({ top: start, behavior: "instant" });
+        while (
+          performance.now() < deadline &&
+          body.hasAttribute("data-swarm-build")
+        ) {
+          await new Promise(requestAnimationFrame);
+          const pen = cursor();
+          const mask = getComputedStyle(body).clipPath;
+          if (pen?.dataset.phase === "type") {
+            const edge = mask.match(/100% [\d.]+px, ([\d.]+)px/);
+            typedAtEdge ||=
+              !!edge &&
+              Math.abs(
+                pen.getBoundingClientRect().left -
+                  body.getBoundingClientRect().left -
+                  Number(edge[1]),
+              ) < 1;
+            if (typedAtEdge) break;
+          } else if (
+            !typedAtEdge &&
+            (mask === "none" ||
+              parseFloat(body.style.getPropertyValue("--build")) > 0)
+          ) {
+            visibleBeforeTyping = true;
+          }
+          window.scrollBy({ top: 1, behavior: "instant" });
+        }
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        const readableAtRest = getComputedStyle(body).clipPath === "none";
+        window.scrollBy({ top: 16, behavior: "instant" });
+        let replayed = false;
+        const resumed = performance.now();
+        do {
+          await new Promise(requestAnimationFrame);
+          replayed ||= !!cursor();
+        } while (performance.now() - resumed < 220);
+        return { typedAtEdge, visibleBeforeTyping, readableAtRest, replayed };
+      });
+    expect(result).toEqual({
+      typedAtEdge: true,
+      visibleBeforeTyping: false,
+      readableAtRest: true,
+      replayed: false,
+    });
+    await expect(page.locator("#experience h3").first()).toBeVisible();
+  });
+}
 
 for (const width of [1280, 390]) {
   test(`scrolling at ${width}px keeps swarm cursors on visible work and off the header`, async ({
@@ -374,7 +473,7 @@ for (const width of [1280, 390]) {
     expect(samples.problems).toEqual([]);
     expect(samples.seen.some((id) => id.startsWith("about-"))).toBe(true);
     await expect(page.locator(".swarm-decoration")).toBeHidden();
-    await expect(page.locator("[data-swarm-build]")).toHaveCount(0);
+    expect(await page.evaluate(maskedContentInViewport)).toBe(false);
   });
 }
 
@@ -401,10 +500,9 @@ test("protected pages and APIs reject anonymous access and invalid origins", asy
   ).toContain("xml");
 });
 
-test("administrator login hydrates with browser-added control attributes", async ({
-  page,
-}) => {
+async function simulateAutofillBeforeHydration(page: Page) {
   const warnings: string[] = [];
+  page.on("pageerror", (error) => warnings.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error" && /hydrat/i.test(message.text())) {
       warnings.push(message.text());
@@ -413,7 +511,7 @@ test("administrator login hydrates with browser-added control attributes", async
   await page.addInitScript(() => {
     const markControls = () => {
       document
-        .querySelectorAll(".login-shell :is(input, button)")
+        .querySelectorAll("button, input, select, textarea")
         .forEach((control) => {
           control.setAttribute("fdprocessedid", "browser-autofill");
         });
@@ -429,7 +527,42 @@ test("administrator login hydrates with browser-added control attributes", async
       { once: true },
     );
   });
+  return warnings;
+}
 
+test("homepage hydrates with browser-added control attributes", async ({
+  page,
+}) => {
+  const warnings = await simulateAutofillBeforeHydration(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const theme = page.getByRole("button", { name: /theme system/i });
+  await expect(theme).toHaveAttribute("fdprocessedid", "browser-autofill");
+  await theme.click();
+  await expect(
+    page.getByRole("button", { name: /theme light/i }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  await page
+    .getByRole("button", { name: /^View credential for / })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Full name").fill("Local test");
+  const category = page.getByLabel("Inquiry category");
+  await expect(category).toHaveAttribute("fdprocessedid", "browser-autofill");
+  await category.selectOption("Technical collaboration");
+  await expect(category).toHaveValue("Technical collaboration");
+  expect(warnings).toEqual([]);
+});
+
+test("administrator login hydrates with browser-added control attributes", async ({
+  page,
+}) => {
+  const warnings = await simulateAutofillBeforeHydration(page);
   await page.goto("/user/who/admin");
   await expect(page.getByLabel("Email")).toHaveAttribute(
     "fdprocessedid",
@@ -571,4 +704,55 @@ test("the portrait loads and the Plexus keeps moving across themes, scrolling an
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(background).toBeHidden();
+});
+
+test("recruiter proof is easy to find and the phone hero stays readable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const headline = page.getByText(
+    "B.Sc. IT student focused on web application security and offensive security.",
+  );
+  const resume = page
+    .locator(".hero-actions")
+    .getByRole("link", { name: "Download résumé" });
+  await expect(headline).toBeInViewport();
+  await expect(resume).toBeInViewport();
+  await expect(page.locator(".hero-figure .sculpture-still img")).toBeVisible();
+  await expect(page.locator(".hero-figure canvas")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  const sections = await page
+    .locator(".home-section")
+    .evaluateAll((items) => items.map((item) => item.id));
+  expect(sections[0]).toBe("projects");
+  expect(sections.indexOf("projects")).toBeLessThan(
+    sections.indexOf("expertise"),
+  );
+
+  await page.goto("/projects/attack-chain-autopsy-engine");
+  await expect(
+    page.getByRole("heading", { name: "What the reconstruction shows" }),
+  ).toBeVisible();
+  await expect(page.getByText("My contribution:")).toBeVisible();
+  await expect(page.getByText(/not original incident telemetry/)).toBeVisible();
+
+  await page.goto("/ctf");
+  await expect(
+    page.getByRole("heading", { name: "Selected solves" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Solved Forbidden Six/)).toBeVisible();
+  await expect(
+    page.locator(".arena-stats").getByText("Platforms", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".arena-stats").getByText("811", { exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Event details", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Solve highlight" }),
+  ).toBeVisible();
 });

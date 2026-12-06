@@ -27,10 +27,15 @@ export default async function ArenaPage() {
   const solved = participation.flatMap((r) =>
     r.challengesSolved === undefined ? [] : [r.challengesSolved],
   );
-  const placement = participation.flatMap((r) =>
-    r.rank === undefined ? [] : [r.rank],
-  );
-  const stats = [
+  const solveHighlights = participation
+    .filter((r) => r.solveSummary && r.slug)
+    .slice(0, 3);
+  const bestPlacement = participation
+    .flatMap(({ rank, totalTeams }) =>
+      rank && totalTeams && rank <= totalTeams ? [{ rank, totalTeams }] : [],
+    )
+    .sort((a, b) => a.rank / a.totalTeams - b.rank / b.totalTeams)[0];
+  const stats: Array<[string, number | string]> = [
     ["Recorded events", data.events.length],
     [
       "Team events",
@@ -42,13 +47,17 @@ export default async function ArenaPage() {
     ],
     ["Certificates", data.certificates.length],
     ["Platforms", data.platforms.length],
-    ...(solved.length === participation.length && solved.length
-      ? [["Recorded solves", solved.reduce((a, b) => a + b, 0)]]
-      : []),
-    ...(placement.length
-      ? [["Best recorded placement", Math.min(...placement)]]
-      : []),
   ];
+  if (solved.length && solved.length === participation.length) {
+    stats.push(["Recorded solves", solved.reduce((a, b) => a + b, 0)]);
+  }
+  if (bestPlacement) {
+    stats.push([
+      "Best recorded placement",
+      `${bestPlacement.rank} of ${bestPlacement.totalTeams}`,
+    ]);
+  }
+  const visibleStats = stats.filter(([, value]) => value !== 0);
   return (
     <main id="main" className="shell archive-page">
       <Metric enabled={data.settings[0]?.analyticsEnabled} />
@@ -69,9 +78,31 @@ export default async function ArenaPage() {
           <Crosshair size={37} strokeWidth={1} />
         </div>
       </div>
-      {data.events.length > 0 && (
+      {solveHighlights.length > 0 && (
+        <section
+          className="archive-section solve-highlights"
+          aria-labelledby="solve-highlights-title"
+        >
+          <h2 id="solve-highlights-title">Selected solves</h2>
+          <div className="platform-grid">
+            {solveHighlights.map((event) => (
+              <article key={event.id}>
+                <h3>{event.title}</h3>
+                <p>{event.solveSummary}</p>
+                <Link
+                  className="inline-link"
+                  href={`/ctf/events/${event.slug}`}
+                >
+                  Event details <ArrowUpRight size={14} />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+      {visibleStats.length > 0 && (
         <dl className="arena-stats">
-          {stats.map(([label, value]) => (
+          {visibleStats.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>

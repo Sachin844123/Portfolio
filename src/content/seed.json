@@ -8,7 +8,7 @@
       "sortOrder": 0,
       "publicationStatus": "published",
       "title": "Sachin Singh",
-      "headline": "Cybersecurity Practitioner / Offensive Security / CTF Player",
+      "headline": "B.Sc. IT student focused on web application security and offensive security.",
       "statement": "Beyond the surface. Beneath the system.",
       "summary": "I explore application security, practice in hands-on labs, and build tools for vulnerability assessment, fraud detection, and incident response.",
       "description": "I’m pursuing a B.Sc. in Information Technology and learning how systems behave when their assumptions are challenged. My practice spans web security labs, CTF competitions, and authorized bug bounty programs. I also explore how software engineering and AI can support security analysis and incident response.",
@@ -84,6 +84,7 @@
       "problem": "Isolated events make it difficult to understand how a security incident developed across systems.",
       "solution": "Correlate events into an attack-path model that helps analysts review the order and relationship of observed activity.",
       "architecture": "A LangGraph workflow coordinates analysis, Neo4j stores relationships, and a React interface presents incident context and response activity.",
+      "contribution": "I updated the React interface and improved the backend event parser so it could accept more than one scenario input format. I also worked on deployment routing so the demo could be opened directly.",
       "technologies": ["Python", "LangGraph", "Neo4j", "React", "ChromaDB"],
       "securityConsiderations": [
         "Treat model suggestions as analyst support.",
@@ -435,9 +436,7 @@
       "eventStatus": "Participated",
       "title": "Hackerverse Digital Forensics & Incident Response CTF",
       "organizer": "EC-Council",
-      "categories": [
-        "Digital Forensics"
-      ],
+      "categories": ["Digital Forensics"],
       "description": "Participated in the Hackerverse DFIR competition at the Apprentice level.",
       "eventUrl": "https://www.hackerverse.com/"
     },
@@ -463,6 +462,7 @@
         "Binary Exploitation"
       ],
       "description": "Participated in the Null Origin CTF qualifier.",
+      "solveSummary": "Solved Forbidden Six, a Ludo-themed web challenge. The takeaway: rules that matter to security should be enforced by the server, not just communicated by the interface.",
       "eventUrl": "https://www.cyberhx.com/events/null-origin-ctf"
     },
     "evil-corp-ctf": {

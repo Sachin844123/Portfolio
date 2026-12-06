@@ -17,7 +17,7 @@ export function AdminLogin() {
         <span className="wordmark">
           <Monogram /> SS / Control Room
         </span>
-        <ThemeSwitch suppressHydrationWarning />
+        <ThemeSwitch />
       </header>
       <div className="login-layout">
         <div className="login-context">
@@ -95,7 +95,6 @@ export function AdminLogin() {
                   variant="ghost"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-controls="admin-password"
-                  suppressHydrationWarning
                   onClick={() => setShowPassword((shown) => !shown)}
                 >
                   {showPassword ? (
@@ -107,19 +106,13 @@ export function AdminLogin() {
               </div>
             </div>
           )}
-          <Button
-            variant="primary"
-            type="submit"
-            disabled={pending}
-            suppressHydrationWarning
-          >
+          <Button variant="primary" type="submit" disabled={pending}>
             {pending ? "Working…" : reset ? "Send reset link" : "Sign in"}{" "}
             <ArrowRight size={16} />
           </Button>
           <Button
             type="button"
             variant="ghost"
-            suppressHydrationWarning
             onClick={() => {
               setReset(!reset);
               setShowPassword(false);

@@ -9,6 +9,7 @@ export function Topology() {
   const [render, setRender] = useState(false);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const compact = matchMedia("(max-width: 620px)");
     let visible = false;
     let supported: boolean | undefined;
     const update = () => {
@@ -16,6 +17,7 @@ export function Topology() {
         visible &&
         !document.hidden &&
         !media.matches &&
+        !compact.matches &&
         supported === undefined
       ) {
         try {
@@ -29,7 +31,11 @@ export function Topology() {
         }
       }
       setRender(
-        visible && !document.hidden && !media.matches && supported === true,
+        visible &&
+          !document.hidden &&
+          !media.matches &&
+          !compact.matches &&
+          supported === true,
       );
     };
     const observer = new IntersectionObserver(
@@ -42,10 +48,12 @@ export function Topology() {
     if (ref.current) observer.observe(ref.current);
     document.addEventListener("visibilitychange", update);
     media.addEventListener("change", update);
+    compact.addEventListener("change", update);
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
       media.removeEventListener("change", update);
+      compact.removeEventListener("change", update);
     };
   }, []);
   return (

@@ -1003,6 +1003,14 @@ textarea[aria-invalid="true"] {
 [data-swarm-build="graphics"]:not(:focus-within) {
   clip-path: inset(0 0 calc(100% - var(--build, 100%)) 0);
 }
+@media print {
+  [data-swarm-build]:not(:focus-within) {
+    clip-path: none;
+  }
+  .swarm-layer {
+    display: none;
+  }
+}
 @media (max-width: 700px) {
   .swarm-cursor {
     --cursor-size: 13px;
@@ -1104,7 +1112,7 @@ textarea[aria-invalid="true"] {
     width: calc(100% - 36px);
   }
   .hero-copy {
-    padding: 53px 0 27px;
+    padding: 32px 0 23px;
   }
   .hero-identity {
     margin-bottom: 20px;
@@ -1120,13 +1128,13 @@ textarea[aria-invalid="true"] {
     font-size: 14px;
   }
   .hero-summary .hero-role {
-    font-size: 10px;
+    font-size: 12px;
   }
   .hero-actions {
-    margin-top: 20px;
+    margin-top: 18px;
   }
   .hero-actions .button {
-    min-height: 43px;
+    min-height: 44px;
     padding-inline: 10px;
     font-size: 12px;
   }
@@ -1300,6 +1308,64 @@ textarea[aria-invalid="true"] {
   object-fit: contain;
   background: var(--soft);
   border: 1px solid var(--line);
+}
+.case-proof {
+  display: grid;
+  gap: 12px;
+  max-width: 920px;
+  margin-bottom: 28px;
+}
+.case-proof figure {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.case-proof-image {
+  position: relative;
+}
+.case-proof-image .detail-image {
+  display: block;
+  height: auto;
+  max-height: none;
+}
+.case-proof-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 1px solid #121212;
+  background: #f4eee0;
+  color: #121212;
+  font: 700 12px/1 var(--mono);
+}
+.marker-filter {
+  top: 31%;
+  left: 17%;
+}
+.marker-graph {
+  top: 31%;
+  left: 53%;
+}
+.marker-summary {
+  top: 13%;
+  left: 83%;
+}
+.case-proof figcaption {
+  color: var(--secondary);
+}
+.case-proof ol {
+  padding-inline-start: 1.5em;
+  margin-block: 8px 0;
+  list-style: decimal;
+}
+.solve-highlights {
+  margin: 0 0 24px;
+}
+.solve-highlights .platform-grid {
+  margin-top: 12px;
 }
 .screenshot-grid {
   display: grid;

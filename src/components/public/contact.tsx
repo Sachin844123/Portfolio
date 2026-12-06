@@ -97,6 +97,7 @@ export function ContactForm({
           <label className="field" key={name}>
             <span className="contact-label">{label}</span>
             <input
+              suppressHydrationWarning
               placeholder=" "
               name={name}
               type={type}
@@ -117,7 +118,11 @@ export function ContactForm({
         ))}
         <label className="field">
           <span className="contact-label">Inquiry category</span>
-          <select name="category" defaultValue="General inquiry">
+          <select
+            name="category"
+            defaultValue="General inquiry"
+            suppressHydrationWarning
+          >
             {inquiryCategories.map((category) => (
               <option key={category}>{category}</option>
             ))}
@@ -126,6 +131,7 @@ export function ContactForm({
         <label className="field wide">
           <span className="contact-label">Subject</span>
           <input
+            suppressHydrationWarning
             placeholder=" "
             name="subject"
             required
@@ -136,6 +142,7 @@ export function ContactForm({
         <label className="field wide">
           <span className="contact-label">Message</span>
           <textarea
+            suppressHydrationWarning
             placeholder=" "
             name="message"
             required
@@ -148,11 +155,21 @@ export function ContactForm({
       <div className="honeypot" aria-hidden="true">
         <label>
           Website
-          <input name="website" tabIndex={-1} autoComplete="off" />
+          <input
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            suppressHydrationWarning
+          />
         </label>
       </div>
       <label className="check">
-        <input name="privacy" type="checkbox" required />{" "}
+        <input
+          name="privacy"
+          type="checkbox"
+          required
+          suppressHydrationWarning
+        />{" "}
         <span>
           I agree to the use of these details to respond to my inquiry. Read the{" "}
           <Link href="/privacy">privacy policy</Link>.

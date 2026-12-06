@@ -85,6 +85,12 @@ export default async function EventPage({ params }: Props) {
             ),
         )}
       </dl>
+      {event.solveSummary && (
+        <section className="archive-section">
+          <h2>Solve highlight</h2>
+          <p>{event.solveSummary}</p>
+        </section>
+      )}
       {certificates.length > 0 && (
         <section className="archive-section">
           <h2>Competition certificates</h2>

@@ -81,3 +81,14 @@ node --env-file=.env.local node_modules/@playwright/test/cli.js test
 Use `PLAYWRIGHT_BASE_URL` to target an existing server. The tests create temporary emulator-only event, certificate-viewer, project, write-up, and contact fixtures, then remove them.
 
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for actual check results and remaining production setup.
+
+## Roll out the recruiter-facing update
+
+The local no-Firebase preview shows the updated baseline automatically. An initialized Firebase deployment uses its existing published records instead of the bundled baseline. To bring those records up to date without replacing other live content:
+
+- In **Website settings**, put Projects first if a custom section order is saved. Keep any other section choices unchanged.
+- In **Profile**, set the headline to the new wording in `src/content/seed.json` if you want it saved in the editor.
+- In **Projects**, add the verified contribution from the matching seed record to Attack Chain Autopsy Engine. The annotated demo image is already bundled.
+- In **CTF events**, review the spoiler-free Null Origin solve summary against the competition rules and add it to the event when approved. Certificates stay separate.
+
+Do not reseed production just to apply these individual edits. Preview and review the changes before deploying.
