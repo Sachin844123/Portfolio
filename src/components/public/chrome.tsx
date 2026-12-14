@@ -4,6 +4,7 @@ import { Navigation, Monogram, type NavLink } from "./navigation";
 import { publicContent } from "@/lib/repository";
 import { PageCrossfade } from "./page-crossfade";
 import { SocialIcon } from "./social-icon";
+import { PortfolioChat } from "./portfolio-chat";
 
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
   const data = await publicContent();
@@ -97,6 +98,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
           </a>
         </div>
       </footer>
+      {process.env.GROQ_API_KEY && <PortfolioChat />}
     </>
   );
 }

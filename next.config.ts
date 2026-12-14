@@ -5,9 +5,10 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   turbopack: { root: process.cwd() },
-  serverExternalPackages: ["firebase-admin"],
+  serverExternalPackages: ["firebase-admin", "unpdf"],
   outputFileTracingIncludes: {
     "/api/resume/download": ["./public/resume/**/*.pdf"],
+    "/api/chat": ["./public/resume/**/*.pdf"],
   },
   experimental: { optimizePackageImports: ["lucide-react"] },
 };

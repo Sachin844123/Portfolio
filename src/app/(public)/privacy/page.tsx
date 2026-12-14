@@ -11,6 +11,18 @@ export default async function PrivacyPage() {
     <main id="main" className="shell detail-page">
       <PageHero title="Privacy" back="/" label="Home" />
       <div className="detail-body">
+        {process.env.GROQ_API_KEY && (
+          <section>
+            <h2>Portfolio chat</h2>
+            <p>
+              When you send a question, Groq receives it with up to three recent
+              exchanges and public portfolio or résumé excerpts to generate an
+              answer. The portfolio keeps the conversation in this browser tab
+              until you reload or leave the public site. Firebase stores
+              rate-limit counters for chat requests.
+            </p>
+          </section>
+        )}
         <section>
           <h2>Contact inquiries</h2>
           <p>
