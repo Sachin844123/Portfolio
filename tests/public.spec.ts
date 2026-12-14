@@ -78,6 +78,7 @@ test("swarm sizes the cursor and follows the active text edge", async ({
   await page.addInitScript(() => {
     const samples = {
       tools: [] as string[],
+      pointerWidth: 0,
       caretWidth: 0,
       edgeError: Infinity,
       firstLineBleed: null as boolean | null,
@@ -92,6 +93,9 @@ test("swarm sizes the cursor and follows the active text edge", async ({
       const tool = cursor.dataset.tool!;
       if (!samples.tools.includes(tool)) samples.tools.push(tool);
       if (tool !== "text") return;
+      samples.pointerWidth = cursor
+        .querySelector(".swarm-icon-pointer")!
+        .getBoundingClientRect().width;
       const mask = heading.style.getPropertyValue("--swarm-text-mask");
       const edge = mask.match(
         /100% [\d.]+px, ([\d.]+)px [\d.]+px, [\d.]+px ([\d.]+)px/,
@@ -125,12 +129,14 @@ test("swarm sizes the cursor and follows the active text edge", async ({
     () =>
       Reflect.get(window, "swarmSamples") as {
         tools: string[];
+        pointerWidth: number;
         caretWidth: number;
         edgeError: number;
         firstLineBleed: boolean | null;
       },
   );
   expect(samples.tools).toEqual(["pointer", "crosshair", "text"]);
+  expect(samples.pointerWidth).toBeGreaterThanOrEqual(24);
   expect(samples.caretWidth).toBe(15);
   expect(samples.edgeError).toBeLessThan(1);
   expect(samples.firstLineBleed).toBe(false);
@@ -256,6 +262,7 @@ test("swarm resumes an unfinished stroke after a short wheel gesture", async ({
     const about = document.querySelector<HTMLElement>("#about")!;
     const decoration =
       document.querySelector<HTMLElement>(".swarm-decoration")!;
+    let typedOnFirstScroll = false;
     async function scrollAndSample(top: number) {
       const positions: number[] = [];
       window.scrollTo({ top, behavior: "instant" });
@@ -267,16 +274,22 @@ test("swarm resumes an unfinished stroke after a short wheel gesture", async ({
         );
         if (!decoration.hidden && cursor && !cursor.hidden)
           positions.push(cursor.getBoundingClientRect().left);
+        const pointer = decoration.querySelector(
+          '.swarm-cursor[data-phase="type"][data-target^="about-"]:not([hidden]) .swarm-icon-pointer',
+        );
+        if (pointer?.getClientRects().length) typedOnFirstScroll = true;
       } while (performance.now() - start < 450);
       return positions;
     }
     const top = window.scrollY + about.getBoundingClientRect().top - 180;
     const first = await scrollAndSample(top);
+    const sawPointer = typedOnFirstScroll;
     const paused = decoration.hidden;
     const second = await scrollAndSample(top + 12);
-    return { first, second, paused };
+    return { first, second, paused, sawPointer };
   });
   expect(strokes.paused).toBe(true);
+  expect(strokes.sawPointer).toBe(true);
   expect(await page.evaluate(maskedContentInViewport)).toBe(false);
   expect(strokes.first.length).toBeGreaterThan(0);
   expect(Math.max(...strokes.second)).toBeGreaterThan(

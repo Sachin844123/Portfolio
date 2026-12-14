@@ -44,7 +44,14 @@ export const duration: Record<Kind, number> = {
   duplicate: 235,
 };
 export function ready(task: Task, tasks: Map<string, Task>) {
-  return task.dependencies.every(
-    (id) => !tasks.has(id) || tasks.get(id)?.state === "done",
-  );
+  return task.dependencies.every((id) => {
+    const parent = tasks.get(id);
+    if (!parent || parent.state === "done") return true;
+    // A section divider can draw alongside its contents on a short scroll.
+    return (
+      id === task.section &&
+      parent.kind === "structure" &&
+      parent.state === "running"
+    );
+  });
 }

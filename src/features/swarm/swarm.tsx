@@ -4,7 +4,6 @@ import {
   Copy,
   Crosshair,
   FastForward,
-  MousePointer2,
   PenTool,
   TextCursor,
 } from "lucide-react";
@@ -22,7 +21,7 @@ import { measureText, textPoint } from "./text-geometry";
 
 let played = false;
 const swarmPlaybackRate = 0.85;
-const scrollIdleMs = 120;
+const scrollIdleMs = 275;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 const rolePreference: Kind[] = [
@@ -174,7 +173,8 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             .split(",")
             .map((dep) => dep.trim())
             .filter(Boolean),
-          duration: duration[kind],
+          duration:
+            kind === "structure" && section !== "intro" ? 390 : duration[kind],
           state: "queued",
         };
         if (old?.state === "done" || (section === "intro" && scrollDriven))
@@ -388,11 +388,10 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
               : agent.y - anchor.y;
             agent.elapsed = 0;
             agent.atEnd = false;
-            agent.travel = clamp(
-              Math.hypot(agent.fromX, agent.fromY) * 0.47,
-              78,
-              340,
-            );
+            // A wheel step may only get a few paints on a busy device.
+            agent.travel = scrollDriven
+              ? 40
+              : clamp(Math.hypot(agent.fromX, agent.fromY) * 0.47, 78, 340);
             agent.text =
               task.kind === "text" ? measureText(task.element, rect) : [];
           }
@@ -439,23 +438,25 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
           const isText = task.kind === "text";
           const isMedia = task.kind === "media" || task.kind === "graphics";
           const cursorTime =
-            dt * swarmPlaybackRate * (1 + Math.min(speed, 2.5) * 0.22);
+            dt * swarmPlaybackRate * (1 + Math.min(speed, 2.5) * 0.08);
           const nextElapsed = agent.elapsed + cursorTime;
           const travel = clamp(nextElapsed / agent.travel, 0, 1);
           const work = Math.max(0, nextElapsed - agent.travel);
           if (isText && textLayoutChanged)
             agent.text = measureText(task.element, rect);
           const workDuration = isText
-            ? clamp(220 + agent.text.length * 6, 345, task.duration)
+            ? clamp(220 + agent.text.length * 6, 460, task.duration)
             : task.duration;
           const progress = clamp(work / workDuration, 0, 1);
           const sizing = isText || isMedia;
           const dragging = smooth(
             sizing ? Math.min(1, progress / 0.25) : progress,
           );
-          const typing = isText && progress >= 0.37;
+          // Below the hero, go straight from travel to the first glyph.
+          const typeStart = task.section === "intro" ? 0.37 : 0;
+          const typing = isText && travel >= 1 && progress >= typeStart;
           const revealProgress = isText
-            ? clamp((progress - 0.37) / 0.63, 0, 1)
+            ? clamp((progress - typeStart) / (1 - typeStart), 0, 1)
             : isMedia
               ? smooth(clamp((progress - 0.25) / 0.75, 0, 1))
               : dragging;
@@ -473,7 +474,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
             x += drawWidth;
             y += isLine ? 0 : drawHeight;
             const caret =
-              isText && progress >= 0.25
+              isText && (typing || progress >= 0.25)
                 ? textPoint(agent.text, revealProgress, rect)
                 : undefined;
             // Do not print lines below the fold while the cursor is pinned to its edge.
@@ -483,7 +484,9 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
               continue;
             }
             if (caret) {
-              const placeCaret = smooth(clamp((progress - 0.25) / 0.12, 0, 1));
+              const placeCaret = typing
+                ? 1
+                : smooth(clamp((progress - 0.25) / 0.12, 0, 1));
               x += (caret.x - x) * placeCaret;
               y += (caret.y - y) * placeCaret;
             }
@@ -516,7 +519,7 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
               : isText && !typing
                 ? "crosshair"
                 : toolFor[task.kind];
-          element.style.transform = `translate3d(${x}px,${y}px,0)`;
+          element.style.transform = `translate3d(${x}px,${y}px,0) scale(${x > width - 34 ? -1 : 1},${y > height - 34 ? -1 : 1})`;
           element.style.opacity = String(clamp(agent.elapsed / 60, 0, 1));
           box.hidden = travel < 1 || typing || drawWidth < 1;
           if (!box.hidden) {
@@ -578,10 +581,13 @@ export function Swarm({ analytics }: { analytics?: boolean }) {
         ))}
         {roles.map((role) => (
           <div className="swarm-cursor" key={role} hidden>
-            <MousePointer2
-              className="swarm-icon swarm-icon-pointer"
-              size={15}
-            />
+            <svg
+              className="swarm-icon-pointer"
+              viewBox="0 0 26 26"
+              aria-hidden="true"
+            >
+              <path d="M2 2 22 11 14 13 11 22Z" strokeLinejoin="round" />
+            </svg>
             <Crosshair className="swarm-icon swarm-icon-crosshair" size={15} />
             <TextCursor className="swarm-icon swarm-icon-text" size={15} />
             <PenTool className="swarm-icon swarm-icon-pen" size={15} />

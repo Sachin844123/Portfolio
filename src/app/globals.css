@@ -911,14 +911,26 @@ textarea[aria-invalid="true"] {
 }
 .swarm-cursor {
   --cursor-size: 15px;
+  --pointer-size: 27px;
   z-index: 1;
   width: 1px;
   height: 1px;
-  color: var(--accent);
-  filter: drop-shadow(0 0 1px var(--bg));
+  color: var(--ink);
+  filter: drop-shadow(0 1px 2px var(--bg));
 }
 .swarm-cursor:nth-of-type(3n) {
-  color: var(--ink);
+  color: var(--accent);
+}
+.swarm-icon-pointer {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: var(--pointer-size);
+  height: var(--pointer-size);
+  max-width: none;
+  fill: currentColor;
+  stroke: var(--bg);
+  stroke-width: 1.5;
 }
 .swarm-icon {
   display: none;
@@ -926,29 +938,20 @@ textarea[aria-invalid="true"] {
   width: var(--cursor-size);
   height: var(--cursor-size);
   max-width: none;
-  stroke-width: 1.75;
+  top: calc(var(--pointer-size) * 0.5);
+  left: calc(var(--pointer-size) * 0.5);
+  border-radius: 50%;
+  padding: 2px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 1px var(--bg);
+  stroke-width: 2.25;
 }
-.swarm-cursor[data-tool="pointer"] .swarm-icon-pointer,
 .swarm-cursor[data-tool="crosshair"] .swarm-icon-crosshair,
 .swarm-cursor[data-tool="text"] .swarm-icon-text,
 .swarm-cursor[data-tool="pen"] .swarm-icon-pen,
 .swarm-cursor[data-tool="copy"] .swarm-icon-copy {
   display: block;
-}
-.swarm-icon-pointer,
-.swarm-icon-pen {
-  top: -2px;
-  left: -2px;
-}
-.swarm-icon-pointer {
-  fill: currentColor;
-  stroke: var(--bg);
-}
-.swarm-icon-crosshair,
-.swarm-icon-text,
-.swarm-icon-copy {
-  top: calc(var(--cursor-size) / -2);
-  left: calc(var(--cursor-size) / -2);
 }
 .swarm-box {
   border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
@@ -960,7 +963,7 @@ textarea[aria-invalid="true"] {
 .swarm-box::after {
   content: attr(data-measure);
   position: absolute;
-  right: 0;
+  right: 6px;
   top: calc(100% + 3px);
   background: var(--accent);
   color: var(--bg);
@@ -1014,6 +1017,7 @@ textarea[aria-invalid="true"] {
 @media (max-width: 700px) {
   .swarm-cursor {
     --cursor-size: 13px;
+    --pointer-size: 23px;
   }
 }
 @media (max-width: 1040px) {
