@@ -10,7 +10,6 @@ import {
   Code2,
   Fingerprint,
   FlaskConical,
-  Layers3,
   Plus,
   Terminal,
   Workflow,
@@ -24,6 +23,7 @@ import { ContactForm } from "./contact";
 import { Magnetic } from "./magnetic";
 import { Spotlight } from "./pointer-surface";
 import { SocialIcon } from "./social-icon";
+import { EveGreeting } from "./eve-voice";
 
 const expertiseIcons = {
   "offensive-security": Crosshair,
@@ -170,7 +170,7 @@ export function Hero({
         </div>
         <figure
           className="hero-figure"
-          aria-label="Floating robot companion"
+          aria-label="Eve, interactive AI companion"
           data-swarm-id="topology"
           data-swarm-section="intro"
           data-swarm-type="graphics"
@@ -184,9 +184,7 @@ export function Hero({
             <Topology />
           </div>
           <figcaption>
-            <span>
-              <Layers3 size={15} /> Interactive AI companion
-            </span>
+            <EveGreeting />
           </figcaption>
         </figure>
       </div>
