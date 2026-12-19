@@ -1,94 +1,89 @@
-# My Cybersecurity Portfolio
+<h1 align="center">Sachin Singh · Cybersecurity Portfolio</h1>
 
-A public portfolio for security engineering, offensive security practice, and CTF participation. The private **SS / Control Room** manages projects, qualifications, competition records, site settings, and the inquiry inbox.
+<p align="center">
+  <strong><a href="https://sachin-singh-security.vercel.app/">Visit the portfolio ↗</a></strong>
+  &nbsp; · &nbsp; <a href="https://sachin-singh-security.vercel.app/projects">Case studies</a>
+  &nbsp; · &nbsp; <a href="https://sachin-singh-security.vercel.app/ctf">CTF Arena</a>
+  &nbsp; · &nbsp; <a href="https://sachin-singh-security.vercel.app/api/resume/download">Download résumé</a>
+</p>
 
-## Local startup
+<a href="https://sachin-singh-security.vercel.app/">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
+    <img width="100%" src="docs/screenshots/hero-dark.png" alt="Sachin Singh’s portfolio home page with Eve waving beside the headline Beyond the surface. Beneath the system.">
+  </picture>
+</a>
 
-Use Node.js 24 (24.12 or newer recommended) and a Java runtime supported by the Firebase emulator.
+I’m Sachin, a B.Sc. Information Technology student focused on web application security. I build tools that help people reconstruct incidents, review suspicious messages, and decide which security findings to investigate first.
 
-```powershell
+## Selected work
+
+### [Attack Chain Autopsy Engine ↗](https://sachin-singh-security.vercel.app/projects/attack-chain-autopsy-engine)
+
+How do you piece together an incident when the evidence is scattered across systems? This workspace connects security events in a graph. Scrub through the timeline to see when each system enters the picture and where the sequence branches.
+
+[![The Attack Chain Autopsy Engine dashboard shows a timeline filter, an event graph and a summary of affected systems.](docs/screenshots/feature.png)](https://sachin-singh-security.vercel.app/projects/attack-chain-autopsy-engine)
+
+*The dashboard uses simulated events. Built with Python, LangGraph, Neo4j, and React.*
+
+| More case studies | What I worked on | Core tools |
+| --- | --- | --- |
+| [Echo](https://sachin-singh-security.vercel.app/projects/echo-local-first-document-memory-and-retrieval-research) | Find a document by describing what you remember about it. Indexing and search run on the user’s device. | FastAPI, SQLite FTS5, FAISS |
+| [ScamShield](https://sachin-singh-security.vercel.app/projects/scamshield) | Flag signs of phishing in messages that mix Indian languages. This hackathon prototype works on the web and in Telegram. | Flask, Amazon Bedrock, Amazon Comprehend |
+| [VulnScanner](https://sachin-singh-security.vercel.app/projects/vulnscanner) | Match findings to affected assets and public CVE records so reviewers can prioritize follow-up. | Flask, SQLite, NVD API, Chart.js |
+
+## Experience and competitions
+
+| [About me](https://sachin-singh-security.vercel.app/#about) | [CTF Arena](https://sachin-singh-security.vercel.app/ctf) |
+| --- | --- |
+| [![Sachin’s portrait and current areas of study](docs/screenshots/bio.png)](docs/screenshots/bio.png) | [![CTF Arena showing competition history, team results and filters](docs/screenshots/events.png)](docs/screenshots/events.png) |
+| I worked as a [Web Developer Intern at Unified Mentor](https://sachin-singh-security.vercel.app/#experience). My [credentials](https://sachin-singh-security.vercel.app/#credentials) page collects my training certificates and issuer details. | My team, **Mind Twister**, placed **6th** in the University of Arizona CTF 2026 and **811th of 6,744** in Cyber Apocalypse 2026. The arena separates team placements from participation records. |
+
+## Meet Eve
+
+Eve is the portfolio’s interactive 3D companion. Move your pointer to catch her eye, select **Say hi to Eve** for a short greeting, or open **Ask about Sachin** and try *“What did he do at Unified Mentor?”* Her text replies draw on my published work and public résumé.
+
+<p align="center">
+  <a href="docs/screenshots/home-mobile.png"><img width="31%" src="docs/screenshots/home-mobile.png" alt="Mobile portfolio in dark mode with Eve and the chat launcher"></a>
+  <a href="docs/screenshots/chat-mobile.png"><img width="31%" src="docs/screenshots/chat-mobile.png" alt="Ask Eve on mobile with questions about projects, internship and coursework"></a>
+  <a href="docs/screenshots/light-mobile.png"><img width="31%" src="docs/screenshots/light-mobile.png" alt="Mobile portfolio in light mode with the greeting control"></a>
+</p>
+
+<p align="center">
+  <a href="https://sachin-singh-security.vercel.app/">Try Eve on the live site</a>
+  &nbsp; · &nbsp; <a href="https://sachin-singh-security.vercel.app/audio/eve/hello.wav">Hear Eve say hello</a>
+</p>
+
+## Inside the portfolio
+
+- **Interface** — Next.js 16, React 19, TypeScript, and Tailwind CSS 4. The site pairs Geist and Geist Mono with obsidian and champagne gold.
+- **Motion** — Three.js and React Three Fiber bring Eve to life. A swarm of cursors reveals sections as you scroll. Reduced motion keeps the content visible without the build sequence.
+- **Chat** — The [chat panel](src/components/public/portfolio-chat.tsx) sends questions to a server route that uses Groq and a [portfolio knowledge base](src/lib/chat-knowledge.ts). The [voice greetings](src/components/public/eve-voice.tsx) play on request.
+- **Publishing** — Firebase Authentication and Realtime Database power a private Control Room for drafts, published work, and inquiries. Vercel hosts the site.
+
+<details>
+<summary><strong>Run a local preview</strong></summary>
+
+With Node.js 24.12+ and a fresh checkout, run these commands from the repository root.
+
+```sh
 npm ci
-Copy-Item .env.example .env.local
-npm run emulators
-```
-
-Set a local-only password in `SEED_ADMIN_PASSWORD` in `.env.local`. In a second terminal:
-
-```powershell
-npm run seed
 npm run dev
 ```
 
-Open [the local portfolio](http://localhost:3000) or type `http://localhost:3000/user/who/admin` to sign in with the seed email and password. The seed command initializes empty emulators and leaves existing records intact. Re-run it when restarting emulators without an import.
+Open [localhost:3000](http://localhost:3000). Without Firebase settings, the preview uses [sample content](src/content/seed.json). The live portfolio may include newer projects.
 
-For a public design preview without Firebase, run `npm run dev` before creating `.env.local`. The published baseline is served from `src/content/seed.json`. The form shows the configured public email as its fallback.
+For the full demo on Windows, install Java 21+ and double-click [run.bat](run.bat). See the [development guide](docs/DEVELOPMENT.md) for emulator setup, chat configuration, and tests.
 
-## Architecture
+</details>
 
-- Next.js Server Components deliver semantic public pages, metadata, sitemaps, and JSON-LD. Client components handle filters, accessible dialogs, theme preferences, and the form.
-- The Swarm Rebuild Engine discovers construction tasks from DOM attributes. It resolves dependencies, uses document geometry and observable proximity, and assigns work to ten desktop cursors or four mobile cursors. GSAP coordinates the intro and scroll velocity. A single frame loop drives cursor springs and drawing progress.
-- The hero uses Three.js, React Three Fiber, and Drei to render a single network lattice. The SVG fallback is available immediately and stays visible when WebGL or motion is unavailable. Motion handles the hero button’s small pointer response, inspired by [React Bits Magnet](https://reactbits.dev/animations/magnet).
-- Tailwind, shadcn-style primitives, Lucide, Geist, safe Markdown rendering, and Zod provide the shared UI and validation layers.
-- Firebase Auth verifies email/password sign-in through the server. Firebase Admin issues a short-lived HttpOnly session cookie. Data changes check the allowlisted UID. RTDB stores published records under `portfolio/content/public`, drafts under `portfolio/content/drafts`, and contacts, audit activity, rate limits, and aggregate analytics under `portfolio/private`.
-- Record moves and relationship changes use a transaction. The database rules let browsers read only the published branch. The server performs authenticated writes.
+[Development guide](docs/DEVELOPMENT.md) · [Deployment guide](deploy.md)
 
-The cursor interaction concept was researched from [Swarm Rebuild](https://github.com/DhvanilPatel/swarm-cursors) and [Joel Califa’s Swarm](https://github.com/califa/swarm-site). The task scheduler, physics, glyphs, and public artwork are original to this project.
+---
 
-## Control Room
-
-Open `/user/who/admin` directly. Search modules with Ctrl+K or Command+K.
-
-- **Projects** accepts summaries, case study sections, media URLs, and source links. Set publication status to Draft or Published. Use Display order and Featured to curate the home page. Generate a slug from the title or edit it before publication.
-- **CTF events** records supported participation, dates, formats, and results. Create separate certificate or write-up records and select their event. Event deletion supports detaching to drafts, reassigning, or deleting related records.
-- **CTF certificates** accepts a reviewed image, PDF, or both. The gallery supports zoom, keyboard navigation, and full-screen viewing. Add a verification URL if the issuer provides one. Keep professional credentials in their own collection.
-- **CTF write-ups** supports draft Markdown, an editing preview, code formatting, and cited links. Check competition permissions and remove private material before publishing. Draft URLs return 404.
-- **Contact inbox** searches and filters the latest 500 messages. It supports read state, stars, follow-up, archive, replied state, notes, bulk actions, and CSV export for visible or selected records. Opening a mail client leaves replied state for the administrator to set.
-- **Website settings** manages SEO, section order, hidden sections, and optional anonymous aggregate analytics. Sections missing published records are omitted where applicable.
-- **Résumé manager** accepts a reviewed PDF URL. The bundled public copy has its telephone number removed. Preserve the original outside the repository. Inspect new PDFs visually and check extracted text, links, embedded files, and metadata before adding them.
-
-## Firebase and Vercel
-
-1. Enable Email/Password in Firebase Authentication and create the nominated administrator in the Firebase console. Copy that user’s UID to `ADMIN_UID`. Add authorized domains as needed for password-reset links.
-2. Create Realtime Database in locked mode and deploy `database.rules.json` with `firebase deploy --only database --project YOUR_PROJECT_ID`. Verify anonymous private reads and writes are denied.
-3. Configure Firebase server identity in the deployment environment with `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`, plus `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_URL`, and the web API key as `NEXT_PUBLIC_FIREBASE_API_KEY` or `FIREBASE_WEB_API_KEY`. Use a dedicated service identity and restrict access to its credentials. Set a random `RATE_LIMIT_SECRET` of at least 32 characters. Define the canonical HTTPS origin in `NEXT_PUBLIC_SITE_URL`.
-4. The supplied project's web values are recorded locally in the ignored `.env` file. Fill in production-only values through your secret manager. Keep emulator variables out of the Vercel environment. To deliberately seed production after configuration, run `node --env-file=.env scripts/seed.mjs --production` from a trusted terminal.
-5. Import the repository as a Next.js project in Vercel. Configure the production environment and use a separate Firebase configuration or a read-only public preview for Vercel previews. Set the project’s custom domain in Vercel, apply the suggested DNS records, and set the matching canonical HTTPS origin.
-6. Verify the public routes, download, password reset, admin login, contact persistence, and private-data denial on the deployed domain.
-
-The core implementation uses Authentication and Realtime Database and requires no Cloud Storage integration. Serve reviewed uploads via local assets or trusted HTTPS URLs. External platforms and traffic beyond Firebase and Vercel allowances may have separate billing. The supplied Google Analytics measurement ID is unused. The optional in-app analytics remain off until enabled.
-
-### Backups
-
-Export published content and drafts before major edits or migrations using a trusted Firebase administrator. Treat any export containing `portfolio/private` as sensitive and store it under restricted access. Keep local assets and the rules under version control. To back up the emulators, run `npx firebase emulators:export ./tmp/emulator-backup --project demo-sachin`. Restore a demo with `npm run emulators -- --import ./tmp/emulator-backup`.
-
-## Checks
-
-```powershell
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run test:e2e
-```
-
-Playwright defaults to installed Chrome. With emulators seeded and running, include integration and security-rule tests:
-
-```powershell
-$env:RUN_FIREBASE_TESTS = "1"
-node --env-file=.env.local node_modules/@playwright/test/cli.js test
-```
-
-Use `PLAYWRIGHT_BASE_URL` to target an existing server. The tests create temporary emulator-only event, certificate-viewer, project, write-up, and contact fixtures, then remove them.
-
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) for actual check results and remaining production setup.
-
-## Roll out the recruiter-facing update
-
-The local no-Firebase preview shows the updated baseline automatically. An initialized Firebase deployment uses its existing published records instead of the bundled baseline. To bring those records up to date without replacing other live content:
-
-- In **Website settings**, put Projects first if a custom section order is saved. Keep any other section choices unchanged.
-- In **Profile**, set the headline to the new wording in `src/content/seed.json` if you want it saved in the editor.
-- In **Projects**, add the verified contribution from the matching seed record to Attack Chain Autopsy Engine. The annotated demo image is already bundled.
-- In **CTF events**, review the spoiler-free Null Origin solve summary against the competition rules and add it to the event when approved. Certificates stay separate.
-
-Do not reseed production just to apply these individual edits. Preview and review the changes before deploying.
+<p align="center">
+  <strong>Get in touch</strong><br>
+  <a href="https://sachin-singh-security.vercel.app/#contact">Contact Sachin</a>
+  &nbsp; · &nbsp; <a href="https://www.linkedin.com/in/sachin-singh-5977b5306/">LinkedIn</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Sachin844123">GitHub</a>
+</p>
