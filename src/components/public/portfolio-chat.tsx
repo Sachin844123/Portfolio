@@ -1,19 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, ArrowUpRight, MessageSquareText, X } from "lucide-react";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  BriefcaseBusiness,
+  FileText,
+  FolderCode,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EveGreeting, useEveVoice } from "./eve-voice";
 import "./portfolio-chat.css";
 
 type Source = { title: string; href: string };
 type Turn = { question: string; answer: string; sources: Source[] };
 const suggestions = [
-  "What has Sachin built?",
-  "What did he do at Unified Mentor?",
-  "What coursework is on his résumé?",
+  { label: "What has Sachin built?", icon: FolderCode },
+  { label: "What did he do at Unified Mentor?", icon: BriefcaseBusiness },
+  { label: "What coursework is on his résumé?", icon: FileText },
 ];
 
 export function PortfolioChat() {
+  const { caption, stop, unavailable } = useEveVoice();
   const dialog = useRef<HTMLDialogElement>(null);
   const history = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -32,6 +41,7 @@ export function PortfolioChat() {
   async function ask(question: string) {
     question = question.trim();
     if (!question || inFlight.current) return;
+    stop();
     const controller = new AbortController();
     inFlight.current = controller;
     setError("");
@@ -87,8 +97,12 @@ export function PortfolioChat() {
         aria-label="Ask about Sachin"
         onClick={() => dialog.current?.showModal()}
       >
-        <MessageSquareText size={16} aria-hidden />{" "}
+        <span className="eve-avatar" aria-hidden="true">
+          <i />
+          <i />
+        </span>
         <span>Ask about Sachin</span>
+        <ArrowUpRight className="chat-arrow" size={15} aria-hidden />
       </Button>
       <dialog
         ref={dialog}
@@ -102,14 +116,21 @@ export function PortfolioChat() {
                 ? "answered"
                 : "open"
         }
-        aria-labelledby="portfolio-chat-title"
-        onClose={() => launcher.current?.focus()}
+        aria-label="Portfolio chat"
+        onClose={() => {
+          stop();
+          launcher.current?.focus();
+        }}
       >
         <header className="chat-header">
-          <div>
-            <span className="metadata">Sachin Singh</span>
-            <h2 id="portfolio-chat-title">Portfolio chat</h2>
+          <div className="eve-intro">
+            <h2>Ask Eve</h2>
+            <span className="metadata" role="status">
+              {caption ||
+                (unavailable ? "Audio unavailable" : "Sachin’s AI companion")}
+            </span>
           </div>
+          <EveGreeting compact />
           <Button
             variant="ghost"
             size="icon"
@@ -122,14 +143,15 @@ export function PortfolioChat() {
         <div className="chat-history" ref={history}>
           {!turns.length && !pending && (
             <div className="chat-intro">
-              <p>Explore Sachin’s projects, experience, and résumé.</p>
-              {suggestions.map((question) => (
+              <p>Hi, I’m Eve. What would you like to know about Sachin?</p>
+              {suggestions.map(({ label: question, icon: Icon }) => (
                 <Button
                   type="button"
                   key={question}
                   onClick={() => void ask(question)}
                 >
-                  {question}
+                  <Icon size={17} aria-hidden />
+                  <span>{question}</span>
                   <ArrowUpRight size={14} aria-hidden />
                 </Button>
               ))}
