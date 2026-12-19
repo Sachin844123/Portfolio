@@ -1,4 +1,38 @@
 import { expect, test } from "@playwright/test";
+
+test("Eve only plays short greetings on request and stops on close", async ({
+  page,
+}) => {
+  const played: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/audio/eve/")) played.push(path);
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const voice = page.locator(".hero-figure .eve-greeting");
+  await expect(voice).toBeVisible();
+  expect(played).toHaveLength(0);
+  await voice.click();
+  await expect(voice).toHaveText("Hello! I’m Eve.");
+  await voice.click();
+  await expect(voice).toHaveText("Say hi to Eve");
+  await page.getByRole("button", { name: "Ask about Sachin" }).click();
+  const dialog = page.getByRole("dialog", { name: "Portfolio chat" });
+  await expect(dialog.getByRole("heading", { name: "Ask Eve" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Play Eve’s greeting" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Hi there!");
+  await page.keyboard.press("Escape");
+  await expect(voice).toHaveText("Say hi to Eve");
+  await voice.click();
+  await expect(voice).toHaveText("Hey! Welcome.");
+  await expect(voice).toHaveText("Say hi to Eve");
+  expect([...new Set(played)]).toEqual([
+    "/audio/eve/hello.wav",
+    "/audio/eve/hi.wav",
+    "/audio/eve/welcome.wav",
+  ]);
+});
 import {
   createMotion,
   type Controls,
