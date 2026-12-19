@@ -5,6 +5,7 @@ import { publicContent } from "@/lib/repository";
 import { PageCrossfade } from "./page-crossfade";
 import { SocialIcon } from "./social-icon";
 import { PortfolioChat } from "./portfolio-chat";
+import { EveVoice } from "./eve-voice";
 
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
   const data = await publicContent();
@@ -29,7 +30,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
   ];
   const name = data.profile[0]?.title ?? "Sachin Singh";
   return (
-    <>
+    <EveVoice>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -99,6 +100,6 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
       {process.env.GROQ_API_KEY && <PortfolioChat />}
-    </>
+    </EveVoice>
   );
 }
