@@ -93,6 +93,15 @@ export function PortfolioChat() {
       <dialog
         ref={dialog}
         className="portfolio-chat"
+        data-state={
+          pending
+            ? "pending"
+            : error
+              ? "error"
+              : turns.length
+                ? "answered"
+                : "open"
+        }
         aria-labelledby="portfolio-chat-title"
         onClose={() => launcher.current?.focus()}
       >

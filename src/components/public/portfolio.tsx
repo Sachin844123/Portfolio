@@ -170,7 +170,7 @@ export function Hero({
         </div>
         <figure
           className="hero-figure"
-          aria-label="An abstract metallic sculpture with intersecting orbits"
+          aria-label="Floating robot companion"
           data-swarm-id="topology"
           data-swarm-section="intro"
           data-swarm-type="graphics"
@@ -185,7 +185,7 @@ export function Hero({
           </div>
           <figcaption>
             <span>
-              <Layers3 size={15} /> Encrypted data sculpture
+              <Layers3 size={15} /> Interactive AI companion
             </span>
           </figcaption>
         </figure>
