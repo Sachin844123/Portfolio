@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Controls } from "./companion-motion";
+import { useEveVoice } from "../public/eve-voice";
 const Model = dynamic(() => import("./topology-model"), { ssr: false });
 
 // Avoid downloading the renderer and throwing a context creation error on
@@ -30,6 +31,7 @@ class Boundary extends Component<{ children: ReactNode; onLoss: () => void }> {
   }
 }
 export function Topology() {
+  const { caption, greet } = useEveVoice();
   const ref = useRef<HTMLDivElement>(null);
   const controls = useRef<Controls>({
     x: 0,
@@ -42,6 +44,9 @@ export function Topology() {
   const [active, setActive] = useState(false);
   const [light, setLight] = useState(false);
   const [lost, setLost] = useState(false);
+  useEffect(() => {
+    controls.current.speaking = Boolean(caption);
+  }, [caption]);
   useEffect(() => {
     const node = ref.current!;
     const c = controls.current;
@@ -154,8 +159,10 @@ export function Topology() {
             type="button"
             className="companion-action"
             aria-label="Play a companion animation"
+            title="Say hi to Eve"
             onClick={() => {
               controls.current.clicks++;
+              greet();
             }}
           />
         </Boundary>
