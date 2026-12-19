@@ -21,6 +21,7 @@ const gestures = [
 ] as const;
 export type ChatMode = "idle" | "open" | "thinking" | "reply" | "error";
 export type Controls = {
+  speaking?: boolean;
   chat: ChatMode;
   clicks: number;
   x: number;
@@ -36,6 +37,7 @@ export function createMotion() {
     lastChat: ChatMode = "idle",
     changed = 0;
   let action: (typeof gestures)[number] = "wave";
+  let speaking = false;
   let nextBlink = 2.55,
     curiosity = 6,
     angle = 0;
@@ -67,10 +69,14 @@ export function createMotion() {
       changed = time;
       if (chat && action !== "spin") started = -duration;
     }
-    if (clicks !== input.clicks) {
+    const greeting = input.speaking && !speaking;
+    speaking = Boolean(input.speaking);
+    if (clicks !== input.clicks || greeting) {
       clicks = input.clicks;
       if (!chat && time - started >= duration) {
-        action = gestures[Math.floor(Math.random() * gestures.length)];
+        action = greeting
+          ? "wave"
+          : gestures[Math.floor(Math.random() * gestures.length)];
         started = time;
       }
     }
@@ -114,27 +120,30 @@ export function createMotion() {
         : 0.09
       : 0.15 * curious + (action === "tilt" ? 0.38 * weight : 0);
     state.tilt = damp(state.tilt, angle);
-    const face: keyof typeof faces = chat
-      ? input.chat === "thinking"
-        ? "thinking"
-        : input.chat === "error"
-          ? "confused"
-          : input.chat === "reply" && time - changed < 2
-            ? "happy"
-            : "curious"
-      : phase > 0.13 && phase < 0.86
-        ? action === "bounce"
-          ? "excited"
-          : action === "surprised"
-            ? "surprised"
-            : action === "tilt"
+    const face: keyof typeof faces =
+      speaking && input.chat !== "thinking" && input.chat !== "error"
+        ? "happy"
+        : chat
+          ? input.chat === "thinking"
+            ? "thinking"
+            : input.chat === "error"
+              ? "confused"
+              : input.chat === "reply" && time - changed < 2
+                ? "happy"
+                : "curious"
+          : phase > 0.13 && phase < 0.86
+            ? action === "bounce"
+              ? "excited"
+              : action === "surprised"
+                ? "surprised"
+                : action === "tilt"
+                  ? "curious"
+                  : "happy"
+            : curious > 0.53
               ? "curious"
-              : "happy"
-        : curious > 0.53
-          ? "curious"
-          : time % 24 > 22.8
-            ? "sleepy"
-            : "neutral";
+              : time % 24 > 22.8
+                ? "sleepy"
+                : "neutral";
     eye.lerp(target.fromArray(faces[face]), 1 - Math.exp(-dt * 7));
     state.time = time;
     return state;
